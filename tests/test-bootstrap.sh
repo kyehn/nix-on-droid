@@ -17,7 +17,8 @@ COREUTILS=$(${NIX_BUILD[@]} .#pkgsStatic.coreutils.out)
 BOOTSTRAP_ZIP=$(find "$(${NIX_BUILD[@]} .#bootstrap-zip)" -maxdepth 1 -name "*.zip" -type f 2>/dev/null | head -n1)
 
 WORKSPACE=$(mktemp --directory --tmpdir android-sim.XXXXXXXXXX)
-trap 'echo "[LOG] Cleaning up workspace: ${WORKSPACE}"; sudo rm -rf "${WORKSPACE}"' EXIT
+LOGIN_PID=
+trap 'echo "[LOG] Cleaning up workspace: ${WORKSPACE}"; exec 3>&- 2>/dev/null || true; [[ -n "${LOGIN_PID}" ]] && kill "${LOGIN_PID}" 2>/dev/null || true; sudo rm -rf "${WORKSPACE}"' EXIT
 
 echo "[LOG] Creating simulated Android directory structure"
 mkdir --parents "${WORKSPACE}/system/bin" \
@@ -78,70 +79,148 @@ sudo chown --recursive 0:0 "${WORKSPACE}/data"
 
 BWRAP_CMD=(sudo "${BWRAP_BIN}" --unshare-pid --unshare-ipc --unshare-uts --unshare-cgroup --unshare-user --uid "${DROID_UID}" --gid "${DROID_GID}" --hostname android-sim)
 
-echo "[LOG] Launching Android bwrap sandbox and executing nix-on-droid login"
-exec "${BWRAP_CMD[@]}" \
-	--tmpfs /storage \
-	--tmpfs /vendor \
-	--tmpfs /mnt \
-	--bind "${WORKSPACE}/system" /system \
-	--bind "${WORKSPACE}/data" /data \
-	--bind "${WORKSPACE}/etc" /etc \
-	--proc /proc \
-	--dev /dev \
-	--setenv PATH "/system/bin:/system/xbin:/data/local/bin:${INSTALLATION_DIR}/bin" \
-	--setenv ANDROID_DATA "/data" \
-	--setenv ANDROID_ROOT "/system" \
-	--setenv ANDROID_VERSION "14" \
-	--setenv ANDROID_SDK "34" \
-	--setenv ANDROID_ART_ROOT "/system/bin/art" \
-	--setenv ANDROID_I18N_ROOT "/system/usr" \
-	--setenv ANDROID_RUNTIME_ROOT "/system" \
-	--setenv ANDROID_TZDATA_ROOT "/system/usr/share/zoneinfo" \
-	--setenv HOME "${APP_FILES}/home" \
-	--setenv USER "nix-on-droid" \
-	--setenv TERM "xterm-256color" \
-	--setenv TMPDIR "${INSTALLATION_DIR}/tmp" \
-	--setenv TEMP "${INSTALLATION_DIR}/tmp" \
-	--setenv EXTERNAL_STORAGE "/sdcard" \
-	--setenv ANDROID_ASSETS "assets" \
-	--setenv ANDROID_PRIVATE "/data/data/${PACKAGE_NAME}" \
-	--setenv LD_LIBRARY_PATH "/system/lib64:/system/lib" \
-	--setenv LANG "C" \
-	--setenv LC_ALL "C" \
-	--setenv PROOT_NO_SECCOMP "1" \
-	--setenv TERMUX_VERSION "0.118.0" \
-	--setenv TERMUX_APP_PACKAGE "${PACKAGE_NAME}" \
-	--setenv TERMUX_PREFIX "${INSTALLATION_DIR}" \
-	--setenv TERMUX_HOME "${APP_FILES}/home" \
-	--setenv PREFIX "${INSTALLATION_DIR}" \
-	--setenv ANDROID_DATA_ROOT "/data" \
-	--setenv ANDROID_CACHE "/data/data/${PACKAGE_NAME}/cache" \
-	--setenv ANDROID_SOCKET "unix" \
-	/system/bin/sh -c "
+echo "[LOG] Preparing Android bwrap sandbox launcher"
+launch_login() {
+	"${BWRAP_CMD[@]}" \
+		--tmpfs /storage \
+		--tmpfs /vendor \
+		--tmpfs /mnt \
+		--bind "${WORKSPACE}/system" /system \
+		--bind "${WORKSPACE}/data" /data \
+		--bind "${WORKSPACE}/etc" /etc \
+		--proc /proc \
+		--dev /dev \
+		--setenv PATH "/system/bin:/system/xbin:/data/local/bin:${INSTALLATION_DIR}/bin" \
+		--setenv ANDROID_DATA "/data" \
+		--setenv ANDROID_ROOT "/system" \
+		--setenv ANDROID_VERSION "14" \
+		--setenv ANDROID_SDK "34" \
+		--setenv ANDROID_ART_ROOT "/system/bin/art" \
+		--setenv ANDROID_I18N_ROOT "/system/usr" \
+		--setenv ANDROID_RUNTIME_ROOT "/system" \
+		--setenv ANDROID_TZDATA_ROOT "/system/usr/share/zoneinfo" \
+		--setenv HOME "${APP_FILES}/home" \
+		--setenv USER "nix-on-droid" \
+		--setenv TERM "xterm-256color" \
+		--setenv TMPDIR "${INSTALLATION_DIR}/tmp" \
+		--setenv TEMP "${INSTALLATION_DIR}/tmp" \
+		--setenv EXTERNAL_STORAGE "/sdcard" \
+		--setenv ANDROID_ASSETS "assets" \
+		--setenv ANDROID_PRIVATE "/data/data/${PACKAGE_NAME}" \
+		--setenv LD_LIBRARY_PATH "/system/lib64:/system/lib" \
+		--setenv LANG "C" \
+		--setenv LC_ALL "C" \
+		--setenv PROOT_NO_SECCOMP "1" \
+		--setenv TERMUX_VERSION "0.118.0" \
+		--setenv TERMUX_APP_PACKAGE "${PACKAGE_NAME}" \
+		--setenv TERMUX_PREFIX "${INSTALLATION_DIR}" \
+		--setenv TERMUX_HOME "${APP_FILES}/home" \
+		--setenv PREFIX "${INSTALLATION_DIR}" \
+		--setenv ANDROID_DATA_ROOT "/data" \
+		--setenv ANDROID_CACHE "/data/data/${PACKAGE_NAME}/cache" \
+		--setenv ANDROID_SOCKET "unix" \
+		--setenv INITIAL_SETUP "$1" \
+		/system/bin/sh -c "
         set -euo pipefail
         cd ${INSTALLATION_DIR}
-        
-        EXEC_TXT=\"${INSTALLATION_DIR}/EXECUTABLES.txt\"
-        echo \"[LOG] Restoring executable permissions configured in \$EXEC_TXT\"
-        while IFS= read -r p || [[ -n \"\$p\" ]]; do
-            [[ -z \"\$p\" ]] && continue
-            t=\"${INSTALLATION_DIR}/\${p#/}\"
-            [[ -e \"\$t\" ]] && chmod 0755 \"\$t\"
-        done <\"\$EXEC_TXT\"
-            
-        SYM_TXT=\"${INSTALLATION_DIR}/SYMLINKS.txt\"
-        echo \"[LOG] Restoring symlinks from \$SYM_TXT\"
-        while IFS= read -r l || [[ -n \"\$l\" ]]; do
-            [[ -z \"\$l\" ]] && continue
-            tgt=\"\${l%←*}\"
-            lnk=\"\${l#*←}\"
-            abs_lnk=\"${INSTALLATION_DIR}/\${lnk#/}\"
-            mkdir --parents \"\$(dirname \"\$abs_lnk\")\"
-            rm --force \"\$abs_lnk\"
-            ln --symbolic --force \"\$tgt\" \"\$abs_lnk\"
-        done <\"\$SYM_TXT\"
-        
-        chmod 0555 /
+        if [[ \$INITIAL_SETUP == 1 ]]; then
+            EXEC_TXT=\"${INSTALLATION_DIR}/EXECUTABLES.txt\"
+            echo \"[LOG] Restoring executable permissions configured in \$EXEC_TXT\"
+            while IFS= read -r p || [[ -n \"\$p\" ]]; do
+                [[ -z \"\$p\" ]] && continue
+                t=\"${INSTALLATION_DIR}/\${p#/}\"
+                [[ -e \"\$t\" ]] && chmod 0755 \"\$t\"
+            done <\"\$EXEC_TXT\"
 
+            SYM_TXT=\"${INSTALLATION_DIR}/SYMLINKS.txt\"
+            echo \"[LOG] Restoring symlinks from \$SYM_TXT\"
+            while IFS= read -r l || [[ -n \"\$l\" ]]; do
+                [[ -z \"\$l\" ]] && continue
+                tgt=\"\${l%←*}\"
+                lnk=\"\${l#*←}\"
+                abs_lnk=\"${INSTALLATION_DIR}/\${lnk#/}\"
+                mkdir --parents \"\$(dirname \"\$abs_lnk\")\"
+                rm --force \"\$abs_lnk\"
+                ln --symbolic --force \"\$tgt\" \"\$abs_lnk\"
+            done <\"\$SYM_TXT\"
+
+            chmod 0555 /
+        else
+            echo \"[LOG] Starting login shell\"
+        fi
         exec ${INSTALLATION_DIR}/bin/login
     "
+}
+
+LOGIN_LOG="${WORKSPACE}/login.log"
+LOGIN_INPUT="${WORKSPACE}/login.in"
+
+start_login() {
+	rm --force "${LOGIN_INPUT}"
+	mkfifo "${LOGIN_INPUT}"
+	: >"${LOGIN_LOG}"
+	launch_login "$1" <"${LOGIN_INPUT}" >"${LOGIN_LOG}" 2>&1 &
+	LOGIN_PID=$!
+	exec 3>"${LOGIN_INPUT}"
+	echo "[LOG] Login session started"
+}
+
+wait_for() {
+	local EXPECTED=$1
+	local TIMEOUT=${2:-50}
+	local START=$(date +%s)
+	local NOW
+	local REMAINING
+
+	while :; do
+		if grep --quiet --fixed-strings "${EXPECTED}" "${LOGIN_LOG}"; then
+			echo "[LOG] Found: ${EXPECTED}"
+			return 0
+		fi
+		NOW=$(date +%s)
+		REMAINING=$((TIMEOUT - NOW + START))
+		if ((REMAINING <= 0)); then
+			echo "[LOG] Timed out waiting for '${EXPECTED}' after ${TIMEOUT}s" >&2
+			cat "${LOGIN_LOG}"
+			return 1
+		fi
+		echo "[LOG] Waiting for '${EXPECTED}': ${REMAINING}s..."
+		sleep 1
+	done
+}
+
+run_cmd() {
+	local COMMAND=$1
+	local WAIT=${2:-1}
+	echo "[LOG] Running: ${COMMAND}"
+	printf '%s\n' "${COMMAND}" >&3
+	sleep "${WAIT}"
+}
+
+stop_login() {
+	local STATUS=0
+	exec 3>&-
+	wait "${LOGIN_PID}" || STATUS=$?
+	LOGIN_PID=
+	cat "${LOGIN_LOG}"
+	return "${STATUS}"
+}
+
+echo "[LOG] Running stage"
+start_login 1
+wait_for "[LOG] Restoring symlinks" 36
+run_cmd "nix --extra-experimental-features nix-command --extra-experimental-features flakes flake new ~/.config/nix-on-droid/template --template github:kyehn/nix-on-droid/unstable"
+wait_for "template/nix-on-droid.nix" 36
+run_cmd "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild-ng -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --verbose --print-build-logs --show-trace --use-substitutes"
+wait_for "The new configuration is" 420
+sleep 3
+stop_login
+
+echo "[LOG] Running post-restart stage"
+start_login 0
+wait_for "[LOG] Starting login shell" 36
+run_cmd "nix shell nixpkgs#fastfetch-unwrapped --command fastfetch"
+wait_for "Terminal" 90
+stop_login
+
+echo "[LOG] test success"
