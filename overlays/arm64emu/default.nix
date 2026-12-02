@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "arm64emu";
-  version = "0-unstable-2026-11-28";
+  version = "0-unstable-2026-11-29";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -13,8 +13,8 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sylirre";
     repo = "arm64emu";
-    rev = "4016c31f80be5c2f4c7b6359719727aab4492f68";
-    hash = "sha256-fdD1HYFf0ciqRMqI9jReX+sCIFpum84sR3zjiIodZ64=";
+    rev = "e346303b4f61959fa7eb9281f98fa146996bcac7";
+    hash = "sha256-V+eO2tA3VmwQfHe84TPIPhbDvNnB5wjTR4RlVOQjBfA=";
   };
 
   patches = [
@@ -29,6 +29,12 @@ stdenv.mkDerivation (finalAttrs: {
     # pointer was on that stack, which is false for a trap taken on the
     # thread's ordinary stack.
     ./fix-exec-sweep-signal-frame.patch
+    # After a fork the child's libc still lists the parent's threads (musl
+    # marks their tid dead but leaves them linked), and that list is walked on
+    # the child's next fork. Keep their monitor records so the exec sweep keeps
+    # the TLS blocks holding those records instead of unmapping them under the
+    # child's feet.
+    ./fix-fork-child-thread-records.patch
   ];
 
   buildTarget = "arm64emu";

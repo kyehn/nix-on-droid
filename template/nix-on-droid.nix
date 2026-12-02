@@ -20,7 +20,7 @@
       {
         home = {
           enableNixpkgsReleaseCheck = false;
-          stateVersion = "26.11";
+          stateVersion = lib.trivial.release;
         };
         systemd.user.enable = false;
         programs.man = {

@@ -1,0 +1,85 @@
+diff --git a/src/arm64emu/chroot/native/monitor/thread.c b/src/arm64emu/chroot/native/monitor/thread.c
+index 41d959b..cf5030f 100644
+--- a/src/arm64emu/chroot/native/monitor/thread.c
++++ b/src/arm64emu/chroot/native/monitor/thread.c
+@@ -98,6 +98,11 @@
+ #define THR_N      1024
+ #define THR_STACK  (256UL * 1024) /* the pthread's: its TCB, the start routine */
+ #define THR_ALT    (64UL * 1024)  /* the alternate signal stack, below it */
++/* A thread of the parent's, in a fork child: no thread here answers to its
++ * tid, but the child's libc may still list it (musl's fork marks the others
++ * dead and leaves them linked). Its record stays so that the marks below
++ * keep its libc's TLS mapping alive across an exec. */
++#define THR_GONE   (-2)
+ 
+ /* What the handler's entry switches to (hentry.S reads the two words). */
+ struct cng_hctx {
+@@ -184,7 +189,8 @@ static int thr_in_map(const struct cng_thr *t, unsigned long a) {
+ 
+ int cng_thread_host_mark(unsigned long lo, unsigned long hi) {
+     for (int i = 0; i < THR_N; i++) {
+-        if (__atomic_load_n(&g_thr[i].tid, __ATOMIC_ACQUIRE) <= 0)
++        long v = __atomic_load_n(&g_thr[i].tid, __ATOMIC_ACQUIRE);
++        if (v == 0 || v == -1)
+             continue;
+         for (int k = 0; k < 3; k++) {
+             unsigned long a = g_thr[i].host[k];
+@@ -584,10 +590,16 @@ void cng_thread_exit(void) {
+ 
+ /* A fork child has one thread, the one that forked, whose host context is
+  * this one's: keyed by its new tid, and the fallback for anything else. The
+- * other threads' stacks are copies the child has no thread for, buried
+- * under the parent's tids, which no thread of the child's answers to; the
+- * parent's own buried ones likewise -- but for bionic's, whose list of
+- * threads still holds their records, on those stacks (see the top). */
++ * other threads' stacks are copies the child has no thread for; glibc's fork
++ * child forgets the threads, so they are buried under the parent's tids,
++ * which no thread of the child's answers to; the parent's own buried ones
++ * likewise. bionic's list of threads keeps their records on those stacks,
++ * and so does musl's: fork.c walks the list and marks every other thread
++ * tid = -1, leaving it linked. Unmapping such a stack leaves the list
++ * dangling and the child's first fork or pthread_create faults on it, so for
++ * those libcs the stacks stay mapped in the child (see the top), and so do
++ * their records, whose marks keep the libc's TLS mapping alive across an
++ * exec (cng_thread_host_mark). */
+ void cng_thread_fork_child(void) {
+     long tid = sys_gettid();
+     g_thr_starting = 0; /* the parent's, starting there: none here */
+@@ -597,22 +609,31 @@ void cng_thread_fork_child(void) {
+     int have = 0;
+     memset(&keep, 0, sizeof keep);
+     for (int i = 0; i < THR_N; i++) {
+-        if (g_thr[i].tid <= 0)
++        long v = __atomic_load_n(&g_thr[i].tid, __ATOMIC_ACQUIRE);
++        if (v == 0 || v == -1)
+             continue;
+-        if (g_thr[i].h.tp == tp && !have) {
++        if (v != THR_GONE && g_thr[i].h.tp == tp && !have) {
+             keep = g_thr[i];
+             keep.ctid = 0; /* the leader's is the kernel's (dispatch.c) */
+             have = 1;
+             continue;
+         }
+-#ifdef __BIONIC__
+-        continue; /* kept, and ours for good: still own-mapped */
++#if !defined(__GLIBC__)
++        /* Not a thread here, but the child's libc still lists it: musl's
++         * fork marks the others dead and leaves them linked, and nothing
++         * later unlinks them. The stack is own-mapped and stays; the TLS is
++         * the libc's own mapping and only the record's marks keep it across
++         * an exec, so the record stays too, unfindable. A child of a fork
++         * child inherits those records: keep them marked, not zeroed. */
++        __atomic_store_n(&g_thr[i].tid, THR_GONE, __ATOMIC_RELEASE);
++        continue;
+ #endif
+         if (g_thr[i].map)
+-            thr_bury(g_thr[i].tid, g_thr[i].map, g_thr[i].maplen);
++            thr_bury(v, g_thr[i].map, g_thr[i].maplen);
+     }
+     for (int i = 0; i < THR_N; i++)
+-        g_thr[i].tid = 0;
++        if (__atomic_load_n(&g_thr[i].tid, __ATOMIC_ACQUIRE) != THR_GONE)
++            g_thr[i].tid = 0;
+     cng_host_tp = tp;
+     g_main_hctx.tp = tp;
+     g_main_hctx.x18 = have ? keep.h.x18 : x18;
