@@ -7,13 +7,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "proot-termux";
-  version = "5.1.107.102-unstable-2026-11-21";
+  version = "5.1.107.104-unstable-2026-11-24";
 
   src = fetchFromGitHub {
     repo = "proot";
     owner = "termux";
-    rev = "95286f984b9b396b67ba9896210c677185e90f49";
-    hash = "sha256-Mq3HVHXrL7tcQdZ79D4CMPuwrjg90jd+FZuTH+xu7Vs=";
+    rev = "c0b2d098469a64a88c0a7e240b1a1dc252988cdb";
+    hash = "sha256-lJFKbh5yTBZuXEkvb/dwWI1YtWnvUjNmvE4QEZ2DLfE=";
   };
 
   patches = [
@@ -45,8 +45,6 @@ stdenv.mkDerivation (finalAttrs: {
     ./fake-netlink-addr-relay.patch
     # Keep every synthetic stack adjustment 16-byte aligned on AArch64.
     ./stack-alignment.patch
-    # Preserve the shell status when a tracee is terminated by a signal.
-    ./signal-exit-status.patch
 
     # --- Backports from proot-me/proot, absent from the termux fork ---
     # The termux fork rebased onto a v5.1.0-era base and carries its own
@@ -59,9 +57,6 @@ stdenv.mkDerivation (finalAttrs: {
     # readlink() of a top-level /proc entry ("/proc/self", "/proc/device-tree")
     # hit a wrong-comparison assert; ARM firmware makes the latter common.
     ./fix-readlink-proc-toplevel-entries.patch
-    # Unix socket paths longer than sun_path are rebound through a private
-    # temp directory instead of an racy mktemp(3) file name.
-    ./fix-unix-socket-sun-path-length.patch
     # A ptracer waiting on a ptracee that is already a proot zombie got no
     # emulated event and blocked forever.
     ./fix-ptrace-wait-zombie-ptracee.patch

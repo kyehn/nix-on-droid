@@ -207,6 +207,7 @@ in
             filter-syscalls = false;
             allow-unsafe-native-code-during-evaluation = true;
             trusted-users = [ ];
+            build-users-group = "";
             build-dir = "${config.system.build.installationDir}/build";
           }
         );

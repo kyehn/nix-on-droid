@@ -5,10 +5,10 @@ result back; on ARM SYSARG_RESULT shares a register with SYSARG_1,
 so poking a restarted zero would corrupt the wait pid argument.
 
 diff --git a/src/ptrace/wait.c b/src/ptrace/wait.c
-index af447d1..8149003 100644
+index 74357f3..80172d7 100644
 --- a/src/ptrace/wait.c
 +++ b/src/ptrace/wait.c
-@@ -178,8 +178,9 @@ static int update_wait_status(Tracee *ptracer, Tracee *ptracee)
+@@ -179,8 +179,9 @@ static int update_wait_status(Tracee *ptracer, Tracee *ptracee)
   * of the ptrace mechanism. This function returns -errno if an error
   * occured, otherwise the pid of the expected tracee.
   */
@@ -19,7 +19,7 @@ index af447d1..8149003 100644
  	Tracee *ptracee;
  	word_t options;
  	int status;
-@@ -220,6 +221,14 @@ int translate_wait_exit(Tracee *ptracer)
+@@ -221,6 +222,14 @@ int translate_wait_exit(Tracee *ptracer)
  	}
  
  	status = update_wait_status(ptracer, ptracee);
@@ -48,10 +48,10 @@ index 8648f6f..25df29a 100644
  
  /* __WCLONE: Wait for "clone" children only.  If omitted then wait for
 diff --git a/src/syscall/exit.c b/src/syscall/exit.c
-index 2fe81b0..a22420d 100644
+index 51db978..72d34f3 100644
 --- a/src/syscall/exit.c
 +++ b/src/syscall/exit.c
-@@ -654,12 +654,16 @@ void translate_syscall_exit(Tracee *tracee)
+@@ -796,12 +796,16 @@ void translate_syscall_exit(Tracee *tracee)
  		break;
  
  	case PR_wait4:

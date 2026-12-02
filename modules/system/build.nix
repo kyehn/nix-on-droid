@@ -21,7 +21,13 @@
     proot = {
       package = lib.mkOption {
         type = lib.types.package;
-        default = if pkgs.stdenv.targetPlatform.isAarch64 then pkgs.arm64emu else pkgs.proot-termux;
+        default =
+          if pkgs.stdenv.targetPlatform.isAarch64 then
+            pkgs.arm64emu
+          else if pkgs.stdenv.targetPlatform.isx86_64 then
+            pkgs.tawcroot
+          else
+            pkgs.proot-termux;
       };
       bind = lib.mkOption {
         type = lib.types.listOf lib.types.attrs;
@@ -32,10 +38,6 @@
         default = [ ];
         description = "Arguments passed to the proot executable.";
       };
-    };
-    flake.nix-on-droid = lib.mkOption {
-      type = lib.types.str;
-      default = "github:kyehn/nix-on-droid/unstable";
     };
     etc = lib.mkOption {
       type = lib.types.package;
@@ -72,10 +74,6 @@
           mode = "0755";
         };
         etc = {
-          "UNINTIALISED" = {
-            text = "";
-            mode = "0644";
-          };
           "${pkgs.session-login.meta.mainProgram}.toml" = {
             source =
               let
@@ -99,7 +97,13 @@
               };
             mode = "0644";
           };
-        };
+        }
+        // (lib.optionalAttrs config.system.build.bootstrapBuild {
+          "UNINTIALISED" = {
+            text = "";
+            mode = "0644";
+          };
+        });
       }
       // (lib.optionalAttrs config.system.build.bootstrapBuild {
         sessionVariables.NIX_CONFIG = "experimental-features = nix-command flakes";
@@ -111,7 +115,12 @@
             s:
             let
               parts = lib.splitString ":" (
-                if (config.system.build.proot.package.meta.mainProgram == "arm64emu") then
+                if
+                  (
+                    config.system.build.proot.package.meta.mainProgram == "arm64emu"
+                    || config.system.build.proot.package.meta.mainProgram == "tawcroot"
+                  )
+                then
                   lib.removeSuffix "!" s
                 else
                   s
@@ -123,7 +132,7 @@
             }
           )
           (
-            [
+            lib.optionals (config.system.build.proot.package.meta.mainProgram != "tawcroot") [
               "${config.system.build.installationDir}/nix:/nix"
               "${config.system.build.installationDir}/root:/root"
               "${config.system.build.installationDir}/run:/run"
@@ -135,6 +144,13 @@
             ]
             ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "arm64emu") [
               "${config.system.build.installationDir}/.l2s:/.l2s"
+            ]
+            ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "tawcroot") [
+              "/data:/data"
+              "/dev:/dev"
+              "/proc:/proc"
+              "/sys:/sys"
+              "/system:/system"
             ]
             ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "proot") [
               "${config.system.build.installationDir}/dev/shm:/dev/shm"
@@ -155,6 +171,11 @@
             "--link2symlink"
             "--work-dir"
             config.users.users.nix-on-droid.home
+          ]
+        else if config.system.build.proot.package.meta.mainProgram == "tawcroot" then
+          [
+            "-r"
+            config.system.build.installationDir
           ]
         else
           [

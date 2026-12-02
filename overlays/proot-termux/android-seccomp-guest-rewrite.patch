@@ -1,5 +1,5 @@
 diff --git a/src/GNUmakefile b/src/GNUmakefile
-index 5ade279..8cf46d5 100644
+index f5c76ad..fbd3246 100644
 --- a/src/GNUmakefile
 +++ b/src/GNUmakefile
 @@ -42,6 +42,7 @@ OBJECTS += \
@@ -12,10 +12,10 @@ index 5ade279..8cf46d5 100644
  	syscall/exit.o		\
 diff --git a/src/syscall/android_compat_syscalls.c b/src/syscall/android_compat_syscalls.c
 new file mode 100644
-index 0000000..092b403
+index 0000000..d9e9d27
 --- /dev/null
 +++ b/src/syscall/android_compat_syscalls.c
-@@ -0,0 +1,444 @@
+@@ -0,0 +1,445 @@
 +/* Guest syscall rewriting for the Android untrusted_app seccomp policy.
 + *
 + * Every process in the app domain inherits a seccomp filter from zygote
@@ -157,6 +157,7 @@ index 0000000..092b403
 +#endif
 +#ifdef SYS_fork
 +	case SYS_fork:
++		save_current_regs(tracee, ORIGINAL_SECCOMP_REWRITE);
 +		poke_reg(tracee, SYSARG_1, (word_t) SIGCHLD);
 +		poke_reg(tracee, SYSARG_2, 0);
 +		poke_reg(tracee, SYSARG_3, 0);
@@ -462,7 +463,7 @@ index 0000000..092b403
 +}
 diff --git a/src/syscall/android_compat_syscalls.h b/src/syscall/android_compat_syscalls.h
 new file mode 100644
-index 0000000..97232b4
+index 0000000..4fb57ed
 --- /dev/null
 +++ b/src/syscall/android_compat_syscalls.h
 @@ -0,0 +1,12 @@
@@ -479,7 +480,7 @@ index 0000000..97232b4
 +
 +#endif
 diff --git a/src/syscall/syscall.c b/src/syscall/syscall.c
-index f4c2f50..2ae18e6 100644
+index 15bc8fe..dded23c 100644
 --- a/src/syscall/syscall.c
 +++ b/src/syscall/syscall.c
 @@ -27,6 +27,7 @@
@@ -490,7 +491,7 @@ index f4c2f50..2ae18e6 100644
  #include "extension/extension.h"
  #include "tracee/tracee.h"
  #include "tracee/reg.h"
-@@ -177,6 +178,10 @@ void translate_syscall(Tracee *tracee)
+@@ -180,6 +181,10 @@ void translate_syscall(Tracee *tracee)
  			save_current_regs(tracee, ORIGINAL);
  			status = translate_syscall_enter(tracee);
  			save_current_regs(tracee, MODIFIED);
@@ -501,7 +502,7 @@ index f4c2f50..2ae18e6 100644
  		}
  		else {
  			if (tracee->chain.sysnum_workaround_state != SYSNUM_WORKAROUND_PROCESS_REPLACED_CALL) {
-@@ -264,6 +269,7 @@ void translate_syscall(Tracee *tracee)
+@@ -267,6 +272,7 @@ void translate_syscall(Tracee *tracee)
  		 * chained by PRoot.  */
  		if (tracee->chain.syscalls == NULL || tracee->chain.sysnum_workaround_state == SYSNUM_WORKAROUND_PROCESS_REPLACED_CALL) {
  			tracee->chain.sysnum_workaround_state = SYSNUM_WORKAROUND_INACTIVE;
@@ -510,9 +511,10 @@ index f4c2f50..2ae18e6 100644
  		}
  		else if (tracee->chain.sysnum_workaround_state == SYSNUM_WORKAROUND_PROCESS_FAULTY_CALL) {
 diff --git a/src/tracee/tracee.h b/src/tracee/tracee.h
+index 4892165..ca28521 100644
 --- a/src/tracee/tracee.h
 +++ b/src/tracee/tracee.h
-@@ -217,6 +217,11 @@ typedef struct tracee {
+@@ -221,6 +221,11 @@ typedef struct tracee {
  	bool _regs_were_changed;
  	bool restore_original_regs;
  	bool restore_original_regs_after_seccomp_event;
@@ -522,5 +524,23 @@ diff --git a/src/tracee/tracee.h b/src/tracee/tracee.h
 +	word_t android_compat_saved_args[6];
 +	bool android_compat_did_rewrite;
  
- 	/* State for the special handling of SIGSTOP.  */
- 	enum {
+ 	/* True when the event loop already fetched the current
+ 	 * registers during this very stop, for translate_syscall()
+diff --git a/src/tracee/tracee.c b/src/tracee/tracee.c
+index 2de55bb..a9e43ff 100644
+--- a/src/tracee/tracee.c
++++ b/src/tracee/tracee.c
+@@ -695,9 +695,10 @@
+ 
+ 	/* A fork-like syscall that PRoot restarted in place of one the
+ 	 * outer seccomp policy rejected (see
+-	 * restart_syscall_after_seccomp()) can only be the clone(2) it
+-	 * runs for fork(2).  */
+-	parent->fork_rewritten_after_seccomp = parent->restore_original_regs_after_seccomp_event;
++	 * restart_syscall_after_seccomp()), or rewrote at enter for Android,
++	 * can only be the clone(2) it runs for fork(2).  */
++	parent->fork_rewritten_after_seccomp = parent->restore_original_regs_after_seccomp_event
++		|| parent->android_compat_did_rewrite;
+ 
+ 	/* Get the pid of the parent's new child.  Some kernels (seen
+ 	 * on aarch64 4.14.357 builds) clear the message of the last

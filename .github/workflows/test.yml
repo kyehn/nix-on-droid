@@ -26,12 +26,13 @@ jobs:
       - run: |
           sed -i '/users\.users\.nix-on-droid\.shell = lib.getExe pkgs\.bash;/a users.users.nix-on-droid.uid = lib.mkForce 10377;' template/nix-on-droid.nix
           sed -i '/users\.users\.nix-on-droid\.shell = lib.getExe pkgs\.bash;/a users.groups.nix-on-droid.gid = lib.mkForce 10377;' template/nix-on-droid.nix
-          nix build --verbose --print-build-logs --impure --print-out-paths ./template#nixosConfigurations.default.config.system.build.toplevel --override-input nix-on-droid path:.
-          nix build --verbose --print-build-logs --impure --print-out-paths .#bootstrap-zip
+          nix build --print-build-logs --impure --print-out-paths ./template#nixosConfigurations.default.config.system.build.toplevel --override-input nix-on-droid path:.
+          nix build --print-build-logs --impure --print-out-paths .#bootstrap-zip
       - run: bash tests/test-bootstrap.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - if: ${{ runner.arch == 'X64' }}
+        id: build_droidctl
         run: nix build github:t184256/droidctl --out-link /tmp/droidctl
       - if: ${{ runner.arch == 'X64' }}
         uses: reactivecircus/android-emulator-runner@v2
@@ -43,7 +44,7 @@ jobs:
           script: >
             set -e && trap 'pkill --exact --signal SIGKILL crashpad_handle || true' EXIT && adb push result/bootstrap-x86_64.zip /data/local/tmp/ && /tmp/droidctl/bin/droidctl run tests/bootstrap_test.py
 
-      - if: ${{ runner.arch == 'X64' && always() }}
+      - if: ${{ runner.arch == 'X64' && always() && steps.build_droidctl.outcome == 'success' }}
         uses: actions/upload-artifact@main
         with:
           name: screenshots

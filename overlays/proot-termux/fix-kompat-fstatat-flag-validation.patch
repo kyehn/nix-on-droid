@@ -1,5 +1,5 @@
 diff --git a/src/extension/kompat/kompat.c b/src/extension/kompat/kompat.c
-index 5c39942..b28922b 100644
+index a74d52b..d605d97 100644
 --- a/src/extension/kompat/kompat.c
 +++ b/src/extension/kompat/kompat.c
 @@ -314,13 +314,6 @@ static int handle_sysenter_end(Tracee *tracee, Config *config)

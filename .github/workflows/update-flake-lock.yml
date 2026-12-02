@@ -32,21 +32,21 @@ jobs:
       - run: |
           nix profile add ./result-kudzu#nix-update
           nix flake update
-          # nix-update --build --version=branch proot-termux --flake
+          nix-update --build --version=branch proot-termux --flake
+          nix-update --build --version=branch arm64emu --flake
           pushd overlays/switch-to-configuration && go get -u && go mod tidy && popd
           nix-update --build --version=skip switch-to-configuration --flake
           pushd overlays/session-login && go get -u && go mod tidy && popd
           nix-update --build --version=skip session-login --flake
           pushd overlays/session-login-inner && go get -u && go mod tidy && popd
           nix-update --build --version=skip session-login-inner.base --flake
-      - if: ${{ runner.arch == 'ARM64' }}
-        run: nix-update --build --version=branch arm64emu --flake
-      - if: ${{ runner.arch == 'ARM64' }}
-        run: |
+      - if: ${{ runner.arch == 'X64' }}
+        run: nix-update --build --version=branch tawcroot --flake
+      - run: |
           nix fmt
           git add .
           git commit --amend --no-edit
-      - if: ${{ runner.arch == 'ARM64' }}
+      - if: ${{ runner.arch == 'X64' }}
         uses: ad-m/github-push-action@master
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

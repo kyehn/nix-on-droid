@@ -64,6 +64,7 @@
             inherit (pkgs)
               proot-termux
               arm64emu
+              tawcroot
               switch-to-configuration
               session-login
               session-login-inner

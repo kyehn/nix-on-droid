@@ -2,7 +2,7 @@ name: check
 on:
   push:
     branches:
-      - unstable
+      - main
   workflow_dispatch:
 jobs:
   check:
@@ -26,6 +26,6 @@ jobs:
           rm --force ~/.config/nix/nix.conf
           nix flake update
           nix fmt
-          nix flake check --impure --print-build-logs
+          nix flake check --impure
           cd template
-          nix flake check --impure --print-build-logs
+          nix flake check --impure

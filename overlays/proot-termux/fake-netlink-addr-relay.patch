@@ -1,6 +1,6 @@
 --- a/src/syscall/enter.c
 +++ b/src/syscall/enter.c
-@@ -1073,6 +1073,271 @@
+@@ -1551,6 +1551,271 @@ static int nl_request_link_target(const uint8_t *req, size_t req_len,
  	return ifindex;
  }
  
@@ -272,7 +272,7 @@
  /* Build RTM_NEWLINK messages for the host's interfaces (the set
   * getifaddrs(3) exposes -- which keeps working on Android even when raw
   * AF_NETLINK is denied, see termux-ip.c).  A dump emits every interface;
-@@ -1090,7 +1355,9 @@
+@@ -1568,7 +1833,9 @@ static size_t build_host_links(uint8_t *out, size_t max, uint32_t seq,
  
  	*built = 0;
  	if (getifaddrs(&ifaddr) != 0)
@@ -283,7 +283,7 @@
  	sock = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
  
  	for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
-@@ -1190,8 +1457,35 @@
+@@ -1668,8 +1935,35 @@ static size_t build_host_addrs(uint8_t *out, size_t max, uint32_t seq,
  	size_t off = 0;
  
  	*built = 0;

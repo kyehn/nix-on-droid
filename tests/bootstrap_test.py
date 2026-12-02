@@ -64,14 +64,14 @@ def run(d):
 
     run_cmd(
         d,
-        "nix --extra-experimental-features nix-command --extra-experimental-features flakes flake new ~/.config/nix-on-droid/template --template github:kyehn/nix-on-droid/unstable",
+        "nix --extra-experimental-features nix-command --extra-experimental-features flakes flake new ~/.config/nix-on-droid/template --template github:kyehn/nix-on-droid",
     )
     wait_for(d, "template/nix-on-droid.nix")
     screenshot(d, "template-wrote")
 
     run_cmd(
         d,
-        "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild-ng -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --verbose --print-build-logs --show-trace --use-substitutes",
+        "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild-ng -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes",
     )
     wait_for(d, "The new configuration is", timeout=600)
     screenshot(d, "new-configuration")
@@ -92,6 +92,13 @@ def run(d):
     run_cmd(d, "nix shell nixpkgs#fastfetch-unwrapped --command fastfetch")
     wait_for(d, "Terminal", timeout=120)
     screenshot(d, "fastfetch")
+
+    run_cmd(
+        d,
+        "nix build --print-out-paths --impure nixpkgs#hello --rebuild && ./result/bin/hello",
+    )
+    wait_for(d, "Hello, world!", timeout=150)
+    screenshot(d, "hello")
 
     print("test success")
     return nod

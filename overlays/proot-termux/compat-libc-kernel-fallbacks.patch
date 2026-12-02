@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: nix-on-droid <nix-on-droid@local>
-Date: Mon, 29 Sep 2026 00:00:00 +0000
+Date: Tue, 29 Sep 2026 00:00:00 +0000
 Subject: [PATCH] compat: centralize libc/kernel-header fallbacks
 
 Follow the file's own convention (private fallbacks guarded by
@@ -21,15 +21,14 @@ guard picks it up instead of redefining it; where compat.h comes first
   <linux/ashmem.h> consumers (ashmem_memfd, sysvipc_shm) include
   compat.h instead, which also drops the fake-ashmem/-I hack and the
   whole preConfigure block.
-
 ---
- src/compat.h                              |   64 +++++++++++++++++++++++++++++
- src/extension/ashmem_memfd/ashmem_memfd.c |    2 -
- src/extension/sysvipc/sysvipc_shm.c       |    3 +
+ src/compat.h                              | 64 +++++++++++++++++++++++
+ src/extension/ashmem_memfd/ashmem_memfd.c |  2 +-
+ src/extension/sysvipc/sysvipc_shm.c       |  3 +-
  3 files changed, 67 insertions(+), 2 deletions(-)
 
 diff --git a/src/compat.h b/src/compat.h
-index 53300b8..30aaff7 100644
+index c163d32..90c6a0d 100644
 --- a/src/compat.h
 +++ b/src/compat.h
 @@ -23,6 +23,8 @@
@@ -41,9 +40,9 @@ index 53300b8..30aaff7 100644
  /* Local definitions for compatibility with old and/or broken distros... */
  #    ifndef AT_NULL
  #        define AT_NULL			0
-@@ -275,4 +277,66 @@ struct proot_open_how {
- 	unsigned long long resolve;
- };
+@@ -279,4 +281,66 @@ struct proot_open_how {
+ #    define RESOLVE_IN_ROOT		0x10
+ #endif
  
 +/* Message queue constants and helpers missing from some libcs (musl
 + * has no MSG_COPY, no struct termios2 TC*2 numbers, and no
@@ -109,10 +108,10 @@ index 53300b8..30aaff7 100644
 +
  #endif /* COMPAT_H */
 diff --git a/src/extension/ashmem_memfd/ashmem_memfd.c b/src/extension/ashmem_memfd/ashmem_memfd.c
-index b215af8..5249d1e 100644
+index 8ab9c07..249c863 100644
 --- a/src/extension/ashmem_memfd/ashmem_memfd.c
 +++ b/src/extension/ashmem_memfd/ashmem_memfd.c
-@@ -4,7 +4,7 @@
+@@ -5,7 +5,7 @@
  #include <signal.h>
  #include <unistd.h>
  #include <sys/syscall.h>  /* __NR_memfd_create,  */
@@ -122,10 +121,10 @@ index b215af8..5249d1e 100644
  
  #include <talloc.h>
 diff --git a/src/extension/sysvipc/sysvipc_shm.c b/src/extension/sysvipc/sysvipc_shm.c
-index b14eb65..aae3350 100644
+index e60dcaa..210cddd 100644
 --- a/src/extension/sysvipc/sysvipc_shm.c
 +++ b/src/extension/sysvipc/sysvipc_shm.c
-@@ -20,10 +20,11 @@
+@@ -21,9 +21,10 @@
  #include <string.h> /* memset */
  #include <time.h> /* time */
  #include <fcntl.h> /* open, fcntl */
@@ -137,6 +136,3 @@ index b14eb65..aae3350 100644
  #include <stdio.h> /* snprintf */
  #else
  #include <unistd.h> /* ftruncate */
- #endif
---
-2.53.0

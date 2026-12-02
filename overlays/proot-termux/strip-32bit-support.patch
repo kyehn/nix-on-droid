@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: nix-on-droid <nix-on-droid@local>
-Date: Mon, 29 Sep 2026 00:00:00 +0000
+Date: Tue, 29 Sep 2026 00:00:00 +0000
 Subject: [PATCH] build: strip 32-bit support for pure 64-bit static builds
 
 This derivation builds a pure 64-bit static proot (musl/LLVM).  The
@@ -19,13 +19,12 @@ into a 32-bit image, which fails to link.  Remove them at the source:
   loader build, its object rules, and its install lines all at once.
   Note a literal `false` value would NOT work: `ifdef` treats any
   value, including `false`, as defined.
-
 ---
- src/arch.h |   12 +-----------
+ src/arch.h | 12 +-----------
  1 file changed, 1 insertion(+), 11 deletions(-)
 
 diff --git a/src/arch.h b/src/arch.h
-index 06b7f1b..6856572 100644
+index 8fa827d..6fe5865 100644
 --- a/src/arch.h
 +++ b/src/arch.h
 @@ -56,20 +56,15 @@ typedef unsigned char byte_t;
@@ -85,5 +84,3 @@ index 06b7f1b..6856572 100644
      #define EXEC_PIC_ADDRESS_32   0x0f000000
      #define INTERP_PIC_ADDRESS_32 0x1f000000
  
---
-2.53.0

@@ -8,7 +8,7 @@ let
     inherit inputs;
     pkgs = prev.extend (
       _: _: {
-        inherit (final) proot-termux;
+        inherit (final) proot-termux tawcroot arm64emu;
       }
     );
 
@@ -31,6 +31,7 @@ in
   arm64emu = prev.pkgsStatic.pkgsLLVM.callPackage ./arm64emu {
     stdenv = prev.pkgsStatic.pkgsLLVM.stdenvAdapters.makeStaticBinaries prev.pkgsStatic.pkgsLLVM.stdenv;
   };
+  tawcroot = prev.pkgsLLVM.callPackage ./tawcroot.nix { };
   smfh = prev.smfh.overrideAttrs (oldAttrs: {
     postPatch = (oldAttrs.postPatch or "") + ''
       substituteInPlace crates/smfh-core/src/file_util.rs \

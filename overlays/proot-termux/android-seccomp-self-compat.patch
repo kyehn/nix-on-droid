@@ -269,7 +269,7 @@ index 94cb350..11a3de1 100644
  	}
  
 diff --git a/src/extension/fake_id0/fake_id0.c b/src/extension/fake_id0/fake_id0.c
-index 9402732..5be5be3 100644
+index e138414..9682a31 100644
 --- a/src/extension/fake_id0/fake_id0.c
 +++ b/src/extension/fake_id0/fake_id0.c
 @@ -21,6 +21,7 @@
@@ -280,7 +280,7 @@ index 9402732..5be5be3 100644
  #include <stdint.h>      /* intptr_t, */
  #include <errno.h>       /* E*, */
  #include <stdio.h>       /* FILE, fopen(3), fgets(3), sscanf(3), fclose(3), */
-@@ -419,7 +420,7 @@ static FilteredSysnum filtered_sysnums[] = {
+@@ -418,7 +419,7 @@ static FilteredSysnum filtered_sysnums[] = {
   */
  static int restore_mode(ModifiedNode *node)
  {
@@ -289,16 +289,7 @@ index 9402732..5be5be3 100644
  	return 0;
  }
  
-@@ -486,7 +487,7 @@ static void override_permissions(const Tracee *tracee, const char *path, bool is
- 			 * over to the target of the symlink, which is the file
- 			 * stat(2) above looked at; restore its previous mode.  */
- 			if ((peek_reg(tracee, ORIGINAL, SYSARG_4) & AT_SYMLINK_NOFOLLOW) != 0
--			    && lstat(path, &link) == 0 && S_ISLNK(link.st_mode))
-+			    && ac_lstat(path, &link) == 0 && S_ISLNK(link.st_mode))
- 				node->mode = perms.st_mode;
- 			else
- 				node->mode = peek_reg(tracee, ORIGINAL, SYSARG_3);
-@@ -525,7 +526,7 @@ static void override_permissions(const Tracee *tracee, const char *path, bool is
+@@ -529,7 +530,7 @@ static void override_permissions(const Tracee *tracee, const char *path,
  	 * called in reverse order.  */
  	talloc_set_destructor(node, restore_mode);
  
@@ -307,7 +298,7 @@ index 9402732..5be5be3 100644
  
  	return;
  }
-@@ -1232,7 +1233,7 @@ static int handle_sysexit_end(Tracee *tracee, Config *config)
+@@ -1286,7 +1287,7 @@ static int handle_sysexit_end(Tracee *tracee, Config *config)
  
  		/* If the metafile exists and the original file does not, delete it. */
  		if(path_exists(meta_path) == 0) 
@@ -316,7 +307,7 @@ index 9402732..5be5be3 100644
  
  		return 0;
  	}	
-@@ -1436,7 +1437,7 @@ int fake_id0_callback(Extension *extension, ExtensionEvent event, intptr_t data1
+@@ -1503,7 +1504,7 @@ int fake_id0_callback(Extension *extension, ExtensionEvent event, intptr_t data1
  		if(status < 0)
  			return status;
  
@@ -325,7 +316,7 @@ index 9402732..5be5be3 100644
  		if(status < 0)
  			return status;
  
-@@ -1455,7 +1456,7 @@ int fake_id0_callback(Extension *extension, ExtensionEvent event, intptr_t data1
+@@ -1522,7 +1523,7 @@ int fake_id0_callback(Extension *extension, ExtensionEvent event, intptr_t data1
  		if(path_exists(meta_path) != 0)
  			return 0;
  
@@ -335,7 +326,7 @@ index 9402732..5be5be3 100644
  			return status;
  
 diff --git a/src/extension/fake_id0/helper_functions.c b/src/extension/fake_id0/helper_functions.c
-index 7602b2f..82f6283 100644
+index a87137c..6e0abe9 100644
 --- a/src/extension/fake_id0/helper_functions.c
 +++ b/src/extension/fake_id0/helper_functions.c
 @@ -1,4 +1,5 @@
@@ -348,11 +339,11 @@ index 7602b2f..82f6283 100644
   */
  int path_exists(char path[PATH_MAX])
  {
--	return access(path, F_OK);  
-+	return ac_faccessat(path, F_OK);  
+-	return access(path, F_OK);
++	return ac_faccessat(path, F_OK);
  }
  
- /** Gets a path from file descriptor system argument. If that sysarg is
+ /**
 diff --git a/src/extension/fake_id0/rename.c b/src/extension/fake_id0/rename.c
 index 9fff57c..9a84970 100644
 --- a/src/extension/fake_id0/rename.c
@@ -461,7 +452,7 @@ index eddd331..e940922 100644
             return status;
          }
 diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
-index d54d3f0..5a04244 100644
+index 256dfee..d99b38a 100644
 --- a/src/extension/link2symlink/link2symlink.c
 +++ b/src/extension/link2symlink/link2symlink.c
 @@ -1,4 +1,5 @@
@@ -470,7 +461,7 @@ index d54d3f0..5a04244 100644
  #include <stdlib.h>    /* getenv, free, */
  #include <fcntl.h>     /* open(2), openat(2), AT_FDCWD, O_*, */
  #include <unistd.h>    /* symlink(2), symlinkat(2), readlink(2), lstat(2), unlink(2), unlinkat(2)*/
-@@ -250,7 +251,7 @@ static int l2s_lstat(const char *path, struct stat *statl)
+@@ -251,7 +252,7 @@ static int l2s_lstat(const char *path, struct stat *statl)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -479,7 +470,7 @@ index d54d3f0..5a04244 100644
  }
  
  static int l2s_symlink(const char *target, const char *path)
-@@ -261,7 +262,7 @@ static int l2s_symlink(const char *target, const char *path)
+@@ -262,7 +263,7 @@ static int l2s_symlink(const char *target, const char *path)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -488,7 +479,7 @@ index d54d3f0..5a04244 100644
  }
  
  static int l2s_unlink(const char *path)
-@@ -272,7 +273,7 @@ static int l2s_unlink(const char *path)
+@@ -273,7 +274,7 @@ static int l2s_unlink(const char *path)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -497,7 +488,7 @@ index d54d3f0..5a04244 100644
  }
  
  static int l2s_rename(const char *old_path, const char *new_path)
-@@ -288,7 +289,7 @@ static int l2s_rename(const char *old_path, const char *new_path)
+@@ -289,7 +290,7 @@ static int l2s_rename(const char *old_path, const char *new_path)
  		return -1;
  
  	if (old_dir_fd < 0 && new_dir_fd < 0)
@@ -506,7 +497,16 @@ index d54d3f0..5a04244 100644
  
  	/* An absolute path with AT_FDCWD is the side that isn't in the
  	 * l2s directory -- the file being moved into it, typically.  */
-@@ -741,7 +742,7 @@ static int link_symbolic_link(Tracee *tracee, const char target[PATH_MAX], Reg l
+@@ -651,7 +652,7 @@ static bool find_moved_intermediate(const char link[PATH_MAX], const char interm
+ 		}
+ 
+ 		*slash = '\0';
+-		if (lstat(directory, &statl) == 0) {
++		if (l2s_lstat(directory, &statl) == 0) {
+ 			below = intermediate + strlen(directory) + 1;
+ 			break;
+ 		}
+@@ -1267,7 +1268,7 @@ static int link_symbolic_link(Tracee *tracee, const char target[PATH_MAX], Reg l
  	if (status < 0)
  		return status;
  
@@ -515,8 +515,8 @@ index d54d3f0..5a04244 100644
  		return -errno;
  
  	poke_reg(tracee, SYSARG_RESULT, 0);
-@@ -779,7 +780,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
- 		return -ENAMETOOLONG;
+@@ -1311,7 +1312,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+ 		return status;
  
  	/* Sanity check: directories can't be linked.  */
 -	status = lstat(original, &statl);
@@ -524,7 +524,7 @@ index d54d3f0..5a04244 100644
  	if (status < 0)
  		return errno > 0 ? -errno : -ENOENT;
  	if (S_ISDIR(statl.st_mode))
-@@ -900,7 +901,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+@@ -1459,7 +1460,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
  		status = notify_extensions(tracee, LINK2SYMLINK_RENAME, (intptr_t) original, (intptr_t) final);
  
  		/* Symlink the original path to the intermediate one.  */
@@ -533,16 +533,16 @@ index d54d3f0..5a04244 100644
  			status = -errno;
  
  		/* Otherwise put the file back where it was, unless its name
-@@ -945,7 +946,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+@@ -1508,7 +1509,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
  
  	/* Perform symlink() operation within PRoot.  */
- 	status = read_path(tracee, final, peek_reg(tracee, CURRENT, link_target_sysarg));
--	if (status >= 0 && symlink(intermediate, final) < 0)
-+	if (status >= 0 && ac_symlink(intermediate, final) < 0)
+ 	status = 0;
+-	if (symlink(intermediate, link) < 0)
++	if (l2s_symlink(intermediate, link) < 0)
  		status = -errno;
  	if (status < 0) {
  		(void) decrement_intermediate_count(tracee, original, intermediate);
-@@ -1140,12 +1141,12 @@ static int decrement_removed_link_count(Tracee *tracee, const char link[PATH_MAX
+@@ -1802,12 +1803,12 @@ static int decrement_removed_link_count(Tracee *tracee, const char link[PATH_MAX
  	*slash = '\0';
  
  	if (stat(directory, &statl) < 0
@@ -557,7 +557,62 @@ index d54d3f0..5a04244 100644
  
  	return status;
  }
-@@ -1438,7 +1439,7 @@ static int handle_sysexit_end(Extension *extension)
+@@ -2084,7 +2085,7 @@ static bool grant_permissions(const char *path, mode_t *mode)
+ 	if ((statd.st_mode & S_IRWXU) == S_IRWXU)
+ 		return false;
+ 
+-	if (chmod(path, (statd.st_mode & 07777) | S_IRWXU) < 0)
++	if (ac_chmod(path, (statd.st_mode & 07777) | S_IRWXU) < 0)
+ 		return false;
+ 
+ 	*mode = statd.st_mode & 07777;
+@@ -2176,11 +2177,13 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+ 		goto end;
+ 
+ 	for (i = 0; i < nb_entries; i++) {
+-		status = unlink(entries[i]);
++		status = ac_unlink(entries[i]);
++
+ 		if (status < 0 && errno == EACCES && !granted) {
+ 			granted = grant_permissions(path, &mode);
+ 			if (granted)
+-				status = unlink(entries[i]);
++				status = ac_unlink(entries[i]);
++
+ 		}
+ 		if (status < 0) {
+ 			VERBOSE(tracee, 1, "link2symlink: can't remove \"%s\", errno=%d", entries[i], errno);
+@@ -2192,15 +2195,17 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+ 			(void) notify_extensions(tracee, LINK2SYMLINK_UNLINK, (intptr_t) entries[i], 0);
+ 	}
+ 
+-	status = (rmdir(path) < 0 ? -errno : 0);
++	status = (ac_rmdir(path) < 0 ? -errno : 0);
++
+ 	if (status == -EACCES) {
+ 		strcpy(parent, path);
+ 		slash = strrchr(parent, '/');
+ 		if (slash != NULL && slash != parent) {
+ 			*slash = '\0';
+ 			if (grant_permissions(parent, &parent_mode)) {
+-				status = (rmdir(path) < 0 ? -errno : 0);
+-				(void) chmod(parent, parent_mode);
++				status = (ac_rmdir(path) < 0 ? -errno : 0);
++
++				(void) ac_chmod(parent, parent_mode);
+ 			}
+ 		}
+ 	}
+@@ -2209,7 +2214,7 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+ 		return 0;
+ end:
+ 	if (granted)
+-		(void) chmod(path, mode);
++		(void) ac_chmod(path, mode);
+ 
+ 	return status;
+ }
+@@ -2346,7 +2351,7 @@ static int handle_sysexit_end(Extension *extension)
  			name++;
  
  		/* Check if it is a link */
@@ -566,16 +621,16 @@ index d54d3f0..5a04244 100644
  
  		if (strncmp(name, PREFIX, strlen(PREFIX)) == 0) {
  			if (S_ISLNK(statl.st_mode)) {
-@@ -1478,7 +1479,7 @@ static int handle_sysexit_end(Extension *extension)
- 
- 		final_proc:
- 		link_count = get_link_count(final);
--		if (link_count < 0 || lstat(final, &finalStat) < 0)
-+		if (link_count < 0 || ac_lstat(final, &finalStat) < 0)
+@@ -2393,7 +2398,7 @@ static int handle_sysexit_end(Extension *extension)
+ 		if (read_intermediate(intermediate, final) < 0)
  			return 0;
  
- 		finalStat.st_nlink = link_count;
-@@ -1689,7 +1690,7 @@ static int handle_linkat_from_proc_fd(Tracee *tracee) {
+-		if (lstat(final, &finalStat) < 0)
++		if (l2s_lstat(final, &finalStat) < 0)
+ 			return 0;
+ 
+ 		final_proc_stat:
+@@ -2693,7 +2698,7 @@ static int handle_linkat_from_proc_fd(Tracee *tracee) {
  	 * Delete target file (we'll be replacing it).
  	 * Ignore result of unlink, file could or could not exist,
  	 * we'll report failure of open though  */
@@ -673,18 +728,36 @@ index c3c02fd..e60dcaa 100644
  	_exit(0);
  }
 diff --git a/src/path/binding.c b/src/path/binding.c
-index 12d6505..46aad0a 100644
+index 4e7280e..56088fc 100644
 --- a/src/path/binding.c
 +++ b/src/path/binding.c
-@@ -21,6 +21,7 @@
-  */
+@@ -22,6 +22,7 @@
  
+ #include <stdio.h>    /* rename(2), */
  #include <sys/stat.h> /* lstat(2), */
 +#include "android_compat.h"
  #include <unistd.h>   /* getcwd(2), lstat(2), */
  #include <string.h>   /* string(3),  */
  #include <strings.h>  /* bzero(3), */
-@@ -575,7 +576,7 @@ static void initialize_binding(Tracee *tracee, Binding *binding)
+@@ -744,7 +745,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
+ 
+ 	if (   iterator == NULL
+ 	    || is_bound(tracee, host_path, length, guest_path)
+-	    || lstat(host_path, &statl) < 0
++	    || ac_lstat(host_path, &statl) < 0
+ 	    || S_ISDIR(statl.st_mode))
+ 		return 0;
+ 
+@@ -760,7 +761,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
+ 	kept->length = strlen(kept->path);
+ 
+ 	/* It replaces the empty temporary file.  */
+-	if (rename(host_path, kept->path) < 0) {
++	if (ac_rename(host_path, kept->path) < 0) {
+ 		VERBOSE(tracee, 1, "can't keep '%s' for its bindings: %s",
+ 			host_path, strerror(errno));
+ 		talloc_free(kept);
+@@ -977,7 +978,7 @@ static void initialize_binding(Tracee *tracee, Binding *binding)
  		 * is coerced to S_IFREG like char/block devices: build_glue()
  		 * can't reproduce those with mknod(2), so a regular-file
  		 * placeholder is used instead.  */
@@ -694,7 +767,7 @@ index 12d6505..46aad0a 100644
  				|| S_ISLNK(statl.st_mode)
  				? S_IFREG : statl.st_mode & S_IFMT);
 diff --git a/src/path/canon.c b/src/path/canon.c
-index 45d8e08..32b9b85 100644
+index 3629458..894ce48 100644
 --- a/src/path/canon.c
 +++ b/src/path/canon.c
 @@ -21,6 +21,7 @@
@@ -705,17 +778,17 @@ index 45d8e08..32b9b85 100644
  #include <limits.h>    /* PATH_MAX, */
  #include <sys/param.h> /* MAXSYMLINKS, */
  #include <errno.h>     /* E*, */
-@@ -156,7 +157,7 @@ static inline int substitute_binding_stat(Tracee *tracee, Finality finality, uns
+@@ -150,7 +151,7 @@ static inline int substitute_binding_stat(Tracee *tracee, Finality finality, boo
  	if (should_skip_file_access_due_to_f2fs_bug(tracee, host_path)) {
  		status = -ENOENT;
  	} else {
 -		status = lstat(host_path, &statl);
 +		status = ac_lstat(host_path, &statl);
- 		/* /linkerconfig directory is present and accessible on Android,
- 		 * but cannot be stat()'d, use hardcoded stat if access was denied
- 		 *
+ 		if (status == 0)
+ 			access.lstat = &statl;
+ 
 diff --git a/src/path/f2fs-bug.c b/src/path/f2fs-bug.c
-index 4a5ee45..623a186 100644
+index b068759..2771589 100644
 --- a/src/path/f2fs-bug.c
 +++ b/src/path/f2fs-bug.c
 @@ -1,4 +1,5 @@
@@ -742,16 +815,23 @@ index 4a5ee45..623a186 100644
  	if (access_result == 0) {
  		note(tracee, WARNING, SYSTEM, "f2fs bug probe detected successful access() on non-existent file");
  		goto end_delete_temp_files;
-@@ -70,7 +71,7 @@ static bool probe_f2fs_bug(const Tracee *tracee) {
+@@ -73,13 +74,13 @@ static bool probe_f2fs_bug(const Tracee *tracee) {
+ 	 * Valgrind's --error-exitcode, for instance, when it reports the
+ 	 * heap the child inherited as leaked.  */
+ 	int pipe_fds[2];
+-	if (pipe(pipe_fds) < 0) {
++	if (ac_pipe(pipe_fds) < 0) {
+ 		note(tracee, WARNING, SYSTEM, "pipe() failed for f2fs bug probe");
+ 		goto end_delete_temp_files;
+ 	}
  
- 	/* Create third file from child process */
  	int wstatus = 0;
 -	pid_t pid = fork();
 +	pid_t pid = ac_fork();
  	if (pid == 0) {
- 		errno = 0;
- 		fd = open(file3, O_WRONLY|O_CREAT, 0600);
-@@ -104,11 +105,11 @@ static bool probe_f2fs_bug(const Tracee *tracee) {
+ 		int error = 0;
+ 
+@@ -125,11 +126,11 @@ static bool probe_f2fs_bug(const Tracee *tracee) {
  	}
  
  end_delete_temp_files:
@@ -815,7 +895,7 @@ index 816a339..ba3a6b0 100644
  	/* Remove placeholders from the guest rootfs once PRoot is
  	 * terminated.  */
 diff --git a/src/path/temp.c b/src/path/temp.c
-index dde2296..30d4743 100644
+index f31b127..9315d36 100644
 --- a/src/path/temp.c
 +++ b/src/path/temp.c
 @@ -1,4 +1,5 @@
@@ -864,16 +944,16 @@ index dde2296..30d4743 100644
  	if (status < 0) {
  		note(NULL, ERROR, SYSTEM, "cant remove '%s'", path);
  		result = -1;
-@@ -251,7 +252,7 @@ static int remove_temp_file(char *path)
- {
+@@ -252,7 +253,7 @@ static int remove_temp_file(char *path)
  	int status;
  
+ 	/* The guest may have removed it already (see keep_bound_file()).  */
 -	status = unlink(path);
 +	status = ac_unlink(path);
- 	if (status < 0)
+ 	if (status < 0 && errno != ENOENT)
  		note(NULL, ERROR, SYSTEM, "can't remove '%s'", path);
  
-@@ -296,7 +297,7 @@ const char *create_temp_directory(TALLOC_CTX *context, const char *prefix)
+@@ -297,7 +298,7 @@ const char *create_temp_directory(TALLOC_CTX *context, const char *prefix)
  	if (name == NULL)
  		return NULL;
  
@@ -883,7 +963,7 @@ index dde2296..30d4743 100644
  		note(NULL, ERROR, SYSTEM, "can't create temporary directory");
  		note(NULL, INFO, USER, "Please set PROOT_TMP_DIR env. variable "
 diff --git a/src/syscall/enter.c b/src/syscall/enter.c
-index 4d721f6..b612dac 100644
+index c46b6bc..431d02b 100644
 --- a/src/syscall/enter.c
 +++ b/src/syscall/enter.c
 @@ -21,6 +21,7 @@
@@ -894,7 +974,25 @@ index 4d721f6..b612dac 100644
  #include <talloc.h>      /* talloc_*, */
  #include <sys/un.h>      /* struct sockaddr_un, */
  #include <linux/net.h>   /* SYS_*, */
-@@ -1980,7 +1981,7 @@ int translate_syscall_enter(Tracee *tracee)
+@@ -522,7 +523,7 @@ static void cover_cwd(Tracee *tracee, const char *guest_path)
+ 		return;
+ 
+ 	if (   translate_path(tracee, host_path, AT_FDCWD, ".", false) < 0
+-	    || lstat(host_path, &statl) < 0
++	    || ac_lstat(host_path, &statl) < 0
+ 	    || !S_ISDIR(statl.st_mode))
+ 		return;
+ 
+@@ -952,7 +953,7 @@ int apply_emulated_chroot(Tracee *tracee, word_t address, bool permitted)
+ 	/* The kernel checks the permission to search the new root
+ 	 * before the privilege.  */
+ 	if (!permitted)
+-		return access(new_root_host, X_OK) < 0 ? -errno : -EPERM;
++		return ac_faccessat(new_root_host, X_OK) < 0 ? -errno : -EPERM;
+ 
+ 	/* Nothing changes when the new root is the current one.  */
+ 	if (compare_paths(get_root(tracee), new_root_host) == PATHS_ARE_EQUAL)
+@@ -2733,7 +2734,7 @@ int translate_syscall_enter(Tracee *tracee)
  		if (status < 0)
  			break;
  
@@ -903,19 +1001,40 @@ index 4d721f6..b612dac 100644
  		if (status < 0)
  			break;
  
+diff --git a/src/syscall/exit.c b/src/syscall/exit.c
+index 3d16457..51db978 100644
+--- a/src/syscall/exit.c
++++ b/src/syscall/exit.c
+@@ -29,6 +29,7 @@
+ #include <string.h>      /* strlen(3), */
+ #include <unistd.h>      /* readlink(2), */
+ #include <sys/stat.h>    /* lstat(2), S_ISDIR, */
++#include "android_compat.h"
+ 
+ #include "cli/note.h"
+ #include "syscall/syscall.h"
+@@ -114,7 +115,7 @@ void translate_syscall_exit(Tracee *tracee)
+ 		if (status < 0 && tracee->fs->covered_cwd != NULL) {
+ 			struct stat statl;
+ 
+-			if (   lstat(tracee->fs->covered_cwd, &statl) == 0
++			if (   ac_lstat(tracee->fs->covered_cwd, &statl) == 0
+ 			    && S_ISDIR(statl.st_mode))
+ 				status = 0;
+ 		}
 diff --git a/src/syscall/pipe_shadow.c b/src/syscall/pipe_shadow.c
-index 8c9f361..fc2e435 100644
+index 3f9f716..b930184 100644
 --- a/src/syscall/pipe_shadow.c
 +++ b/src/syscall/pipe_shadow.c
-@@ -52,6 +52,7 @@
+@@ -61,6 +61,7 @@
   */
  
- #include <stdio.h>    /* snprintf, fopen, fgets, fclose */
+ #include <stdio.h>    /* snprintf */
 +#include "android_compat.h"
  #include <string.h>   /* strncmp */
  #include <strings.h>  /* bzero */
  #include <fcntl.h>    /* open, fcntl, O_RDONLY, O_CLOEXEC, F_GETPIPE_SZ */
-@@ -247,7 +248,7 @@ void shadow_pipes_reap(void)
+@@ -237,7 +238,7 @@ void shadow_pipes_reap(void)
  		pfd.events = 0; /* interested in POLLHUP only */
  		pfd.revents = 0;
  
@@ -925,7 +1044,7 @@ index 8c9f361..fc2e435 100644
  			continue;
  		}
 diff --git a/src/syscall/socket.c b/src/syscall/socket.c
-index 6ada57a..d35b5a5 100644
+index 6eaf52c..5cb8bce 100644
 --- a/src/syscall/socket.c
 +++ b/src/syscall/socket.c
 @@ -20,6 +20,7 @@
@@ -936,9 +1055,75 @@ index 6ada57a..d35b5a5 100644
  #include <stddef.h>      /* offsetof(3), */
  #include <strings.h>     /* bzero(3), */
  #include <string.h>      /* strncpy(3), strlen(3), */
-@@ -260,7 +261,7 @@ int translate_send_address(Tracee *tracee, word_t *address, int size)
- 	 * exists there unless the translated path is too long for it.  */
- 	if (status == 0 && (user_path[0] == '/' || strlen(host_path) > sizeof_path)) {
+@@ -197,7 +198,7 @@ static bool is_socket_alias_intact(const SocketAlias *alias)
+  */
+ static int remove_socket_alias(SocketAlias *alias)
+ {
+-	if (is_socket_alias_intact(alias) && unlink(alias->path) < 0)
++	if (is_socket_alias_intact(alias) && ac_unlink(alias->path) < 0)
+ 		note(NULL, WARNING, SYSTEM, "can't remove '%s'", alias->path);
+ 
+ 	return 0;
+@@ -251,7 +252,7 @@ static SocketAlias *get_socket_alias(const char *target)
+ 			break;
+ 		}
+ 
+-		status = symlink(target, alias->path);
++		status = ac_symlink(target, alias->path);
+ 		if (status == 0 || errno != EEXIST)
+ 			break;
+ 	}
+@@ -412,11 +413,11 @@ static int remove_shorter_host_path(char *path)
+ 	struct stat statl;
+ 	int status;
+ 
+-	status = lstat(path, &statl);
++	status = ac_lstat(path, &statl);
+ 	if (status < 0 || !S_ISSOCK(statl.st_mode))
+ 		return 0;
+ 
+-	status = unlink(path);
++	status = ac_unlink(path);
+ 	if (status < 0)
+ 		note(NULL, WARNING, SYSTEM, "can't remove '%s'", path);
+ 
+@@ -434,9 +435,9 @@ static int discard_pending_bind(PendingBind *pending)
+ 	struct stat statl;
+ 
+ 	if (   pending->temporary != NULL
+-	    && lstat(pending->temporary, &statl) == 0
++	    && ac_lstat(pending->temporary, &statl) == 0
+ 	    && S_ISSOCK(statl.st_mode))
+-		(void) unlink(pending->temporary);
++		(void) ac_unlink(pending->temporary);
+ 
+ 	TALLOC_FREE(pending->shorter);
+ 
+@@ -481,7 +482,7 @@ static int prepare_long_bind(Tracee *tracee, char path[PATH_MAX])
+ 	while (length > 1 && temporary[length - 1] == '/')
+ 		temporary[--length] = '\0';
+ 
+-	if (lstat(temporary, &statl) == 0)
++	if (ac_lstat(temporary, &statl) == 0)
+ 		return -EADDRINUSE;
+ 
+ 	if (length != strlen(path))
+@@ -600,10 +601,10 @@ static int rename_noreplace(const char *old, const char *new)
+ 
+ 	/* Only PRoot knows the temporary name, but something could be
+ 	 * made at @new in between.  */
+-	if (lstat(new, &statl) == 0)
++	if (ac_lstat(new, &statl) == 0)
+ 		return -EEXIST;
+ 
+-	if (rename(old, new) < 0)
++	if (ac_rename(old, new) < 0)
+ 		return -errno;
+ 
+ 	return 0;
+@@ -775,7 +776,7 @@ int translate_send_address(Tracee *tracee, word_t *address, int size)
+ 	 * something exists there.  */
+ 	if (status == 0 && user_path[0] == '/') {
  		saved_errno = errno;
 -		if (lstat(host_path, &statl) < 0 && (errno == ENOENT || errno == ENOTDIR))
 +		if (ac_lstat(host_path, &statl) < 0 && (errno == ENOENT || errno == ENOTDIR))
@@ -946,7 +1131,7 @@ index 6ada57a..d35b5a5 100644
  		errno = saved_errno;
  	}
 diff --git a/src/tracee/event.c b/src/tracee/event.c
-index 65b578a..9ea9760 100644
+index bdd23a9..fc1ea9f 100644
 --- a/src/tracee/event.c
 +++ b/src/tracee/event.c
 @@ -21,6 +21,7 @@
@@ -957,16 +1142,16 @@ index 65b578a..9ea9760 100644
  #include <sys/types.h>  /* pid_t, */
  #include <sys/ptrace.h> /* ptrace(1), PTRACE_*, */
  #include <sys/types.h>  /* waitpid(2), */
-@@ -106,7 +107,7 @@ int launch_process(Tracee *tracee, char *const argv[])
- 	if (tracee->verbose > 0)
- 		list_open_fd(tracee);
+@@ -101,7 +102,7 @@ int launch_process(Tracee *tracee, char *const argv[])
+ 	/* The child installs the seccomp filter, see below.  */
+ 	remember_filtered_sysnums(tracee);
  
 -	pid = fork();
 +	pid = ac_fork();
  	switch(pid) {
  	case -1:
  		note(tracee, ERROR, SYSTEM, "fork()");
-@@ -140,9 +141,19 @@ int launch_process(Tracee *tracee, char *const argv[])
+@@ -135,9 +136,19 @@ int launch_process(Tracee *tracee, char *const argv[])
  		 * does the same thing. */
  		kill(getpid(), SIGSTOP);
  
@@ -990,7 +1175,7 @@ index 65b578a..9ea9760 100644
  
  		/* Now process is ptraced, so the current rootfs is already the
 diff --git a/src/tracee/seccomp.c b/src/tracee/seccomp.c
-index b5d3c8a..69bda6a 100644
+index ab9d4a1..71bfa07 100644
 --- a/src/tracee/seccomp.c
 +++ b/src/tracee/seccomp.c
 @@ -1,4 +1,5 @@
@@ -999,7 +1184,7 @@ index b5d3c8a..69bda6a 100644
  #include <signal.h>    /* SIGSYS, */
  #include <unistd.h>    /* getpgid, */
  #include <utime.h>     /* utimbuf, */
-@@ -588,7 +589,7 @@ static int handle_seccomp_event_common(Tracee *tracee)
+@@ -612,7 +613,7 @@ static int handle_seccomp_event_common(Tracee *tracee)
  
  	case PR_time:
  	{
@@ -1009,7 +1194,7 @@ index b5d3c8a..69bda6a 100644
  		errno = 0;
  		if (addr != 0) {
 diff --git a/src/tracee/statx.c b/src/tracee/statx.c
-index 7883e50..8df94df 100644
+index 3ddc6bb..80ab357 100644
 --- a/src/tracee/statx.c
 +++ b/src/tracee/statx.c
 @@ -1,4 +1,5 @@
@@ -1018,7 +1203,7 @@ index 7883e50..8df94df 100644
  #include <sys/sysmacros.h>  /* major, minor, */
  
  #include "tracee/statx.h"
-@@ -53,7 +54,7 @@ int handle_statx_syscall(Tracee *tracee, bool from_sigsys) {
+@@ -85,7 +86,7 @@ int handle_statx_syscall(Tracee *tracee, bool from_sigsys) {
  			snprintf(link, sizeof(link), "/proc/%d/fd/%d", tracee->pid, (int) dirfd);
  			status = stat(link, &stat_buf);
  		} else if (do_lstat) {

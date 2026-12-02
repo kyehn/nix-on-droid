@@ -1,5 +1,5 @@
 diff --git a/src/cli/proot.c b/src/cli/proot.c
-index eb92071..0b550e1 100644
+index 9e91e7c..5e55252 100644
 --- a/src/cli/proot.c
 +++ b/src/cli/proot.c
 @@ -144,6 +144,12 @@ static int handle_option_q(Tracee *tracee, const Cli *cli UNUSED, const char *va
@@ -16,7 +16,7 @@ index eb92071..0b550e1 100644
  {
  	tracee->fs->cwd = talloc_strdup(tracee->fs, value);
 diff --git a/src/cli/proot.h b/src/cli/proot.h
-index 6ec5036..5ec85d0 100644
+index d7abd43..2e361ac 100644
 --- a/src/cli/proot.h
 +++ b/src/cli/proot.h
 @@ -52,6 +52,7 @@ static int handle_option_r(Tracee *tracee, const Cli *cli, const char *value);
@@ -47,10 +47,10 @@ index 6ec5036..5ec85d0 100644
  	{ .class = "Regular options",
  	  .arguments = {
 diff --git a/src/execve/enter.c b/src/execve/enter.c
-index 496d014..f976180 100644
+index a786af0..7054172 100644
 --- a/src/execve/enter.c
 +++ b/src/execve/enter.c
-@@ -382,8 +382,8 @@ static int expand_runner(Tracee* tracee, char host_path[PATH_MAX], char user_pat
+@@ -383,8 +383,8 @@ static int expand_runner(Tracee* tracee, char host_path[PATH_MAX], char user_pat
  	envp->compare_xpointee = (compare_xpointee_t) compare_xpointee_env;
  
  	/* No need to adjust argv[] if it's a host binary (a.k.a
@@ -62,10 +62,10 @@ index 496d014..f976180 100644
  		size_t nb_qemu_args;
  		size_t i;
 diff --git a/src/tracee/tracee.h b/src/tracee/tracee.h
-index eaf8625..e702010 100644
+index ef0c818..8610b28 100644
 --- a/src/tracee/tracee.h
 +++ b/src/tracee/tracee.h
-@@ -286,6 +286,9 @@ typedef struct tracee {
+@@ -314,6 +314,9 @@ typedef struct tracee {
  	 * execve sysexit.  */
  	struct load_info *load_info;
  

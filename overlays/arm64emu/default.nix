@@ -57,8 +57,5 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  meta = {
-    mainProgram = "arm64emu";
-    platforms = [ "aarch64-linux" ];
-  };
+  meta.mainProgram = "arm64emu";
 })

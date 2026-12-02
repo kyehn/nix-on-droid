@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: nix-on-droid <nix-on-droid@local>
-Date: Mon, 29 Sep 2026 00:00:00 +0000
+Date: Tue, 29 Sep 2026 00:00:00 +0000
 Subject: [PATCH] execve: reject 32-bit guests with a diagnostic
 
 Companion to strip-32bit-support.patch, which removes the -m32
@@ -17,16 +17,15 @@ It sits after the execve status check on purpose.  The 64-bit loader
 can fail for reasons unrelated to the guest's class (ENOMEM,
 ETXTBSY, ...), and the guest deserves to see that error rather than a
 misdiagnosis about 32-bit support.
-
 ---
- src/execve/exit.c |   15 +++++++++++++++
+ src/execve/exit.c | 15 +++++++++++++++
  1 file changed, 15 insertions(+)
 
 diff --git a/src/execve/exit.c b/src/execve/exit.c
-index 348a1fd..8b710f3 100644
+index abda953..6fa7cd3 100644
 --- a/src/execve/exit.c
 +++ b/src/execve/exit.c
-@@ -482,6 +482,21 @@ void translate_execve_exit(Tracee *tracee)
+@@ -486,6 +486,21 @@ void translate_execve_exit(Tracee *tracee)
  	if ((int) syscall_result < 0)
  		return;
  
@@ -48,5 +47,3 @@ index 348a1fd..8b710f3 100644
  	/* The guest program is now running; PR_SET_NO_NEW_PRIVS calls from
  	 * here on belong to the guest, not to PRoot's own pre-execve setup. */
  	tracee->seen_execve = true;
---
-2.53.0

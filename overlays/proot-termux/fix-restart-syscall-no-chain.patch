@@ -6,10 +6,10 @@ before the chained call runs used to confuse the chain bookkeeping
 equivalent of SYSTRAP_SIZE, for the ARM SIGSYS-skip path.
 
 diff --git a/src/syscall/chain.c b/src/syscall/chain.c
-index 9b7569c..1b07f13 100644
+index 22b4c94..64bb271 100644
 --- a/src/syscall/chain.c
 +++ b/src/syscall/chain.c
-@@ -164,19 +164,29 @@ void force_chain_final_result(Tracee *tracee, word_t forced_result)
+@@ -176,19 +176,29 @@ void force_chain_final_result(Tracee *tracee, word_t forced_result)
  
  /**
   * Restart the original syscall of the given @tracee.  The result of

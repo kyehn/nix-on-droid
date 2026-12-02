@@ -1,24 +1,26 @@
 diff --git a/src/path/canon.c b/src/path/canon.c
-index 45d8e08..579647e 100644
+index 894ce48..af733ee 100644
 --- a/src/path/canon.c
 +++ b/src/path/canon.c
-@@ -200,6 +200,7 @@ int canonicalize(Tracee *tracee, const char *user_path, bool deref_final,
- 		 char guest_path[PATH_MAX], unsigned int recursion_level)
+@@ -214,6 +214,7 @@ static int canonicalize_in(Tracee *tracee, const char *root, const char *user_pa
+ 			   unsigned int recursion_level, bool resolves_final)
  {
  	char scratch_path[PATH_MAX];
 +	char host_path[PATH_MAX];
  	Finality finality;
  	const char *cursor;
  	int status;
-@@ -226,6 +227,13 @@ int canonicalize(Tracee *tracee, const char *user_path, bool deref_final,
+@@ -240,6 +241,15 @@ static int canonicalize_in(Tracee *tracee, const char *root, const char *user_pa
  	else
- 		strcpy(guest_path, "/");
+ 		strcpy(guest_path, root != NULL ? root : "/");
  
 +	/* Resolve bindings for the initial '/' component of user_path,
 +	 * which is not handled in the loop below.  In particular
-+	 * HOST_PATH extensions are called from there.  */
++	 * HOST_PATH extensions are called from there.  Its host directory
++	 * may have been removed (for example after pivot_root), so leave
++	 * ENOENT for the remaining components to handle as appropriate.  */
 +	status = substitute_binding_stat(tracee, NOT_FINAL, recursion_level, guest_path, host_path);
-+	if (status < 0)
++	if (status < 0 && status != -ENOENT)
 +		return status;
 +
  	/* Canonicalize recursely 'user_path' into 'guest_path'.  */

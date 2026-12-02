@@ -5,6 +5,8 @@
 }:
 
 {
+  system.build.proot.package = pkgs.proot-termux; # only for testing
+
   environment = {
     systemPackages = with pkgs; [ helix ];
     sessionVariables.EDITOR = "hx";

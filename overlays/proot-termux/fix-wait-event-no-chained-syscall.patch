@@ -24,7 +24,7 @@ diff --git a/src/ptrace/wait.c b/src/ptrace/wait.c
 index 80172d7..973a7d8 100644
 --- a/src/ptrace/wait.c
 +++ b/src/ptrace/wait.c
-@@ -382,9 +382,7 @@
+@@ -382,9 +382,7 @@ bool handle_ptracee_event(Tracee *ptracee, int event)
  		int status;
  
  		status = update_wait_status(ptracer, ptracee);

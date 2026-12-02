@@ -115,17 +115,22 @@ func main() {
 			if err := installPendingArtifacts(cmd.Bool("dry-run")); err != nil {
 				return err
 			}
+			engine := filepath.Base(cfg.Proot.BinaryPath)
 			env := os.Environ()
 			env = append(env, "HOME="+cfg.User.Home)
 			env = append(env, "USER="+cfg.User.Name)
 			env = append(env, "PROOT_TMP_DIR="+filepath.Join(cfg.InstallationDir, "tmp"))
 			env = append(env, "PROOT_L2S_DIR="+filepath.Join(cfg.InstallationDir, ".l2s"))
-			env = append(env, "TMPDIR="+filepath.Join(cfg.InstallationDir, "tmp"))
-			env = append(env, "PATH="+filepath.Join(cfg.InstallationDir, "bin"))
+			if engine == "tawcroot" {
+				env = append(env, "TMPDIR=/tmp")
+				env = append(env, "PATH=/bin")
+			} else {
+				env = append(env, "TMPDIR="+filepath.Join(cfg.InstallationDir, "tmp"))
+				env = append(env, "PATH="+filepath.Join(cfg.InstallationDir, "bin"))
+			}
 			if _, err := os.Stat(cfg.Proot.BinaryPath); err != nil {
 				return eris.Wrap(err, "failed to find proot binary")
 			}
-			engine := filepath.Base(cfg.Proot.BinaryPath)
 			args := []string{engine}
 			if engine == "arm64emu" {
 				args = append(args, "chroot", "--native")
@@ -138,6 +143,9 @@ func main() {
 			args = append(args, cfg.Proot.ExtraArgs...)
 			if engine == "arm64emu" {
 				args = append(args, "/")
+			}
+			if engine == "tawcroot" {
+				args = append(args, "--")
 			}
 			args = append(args, cfg.LoginInnerBinaryPath)
 			if cmd.Bool("dry-run") {
