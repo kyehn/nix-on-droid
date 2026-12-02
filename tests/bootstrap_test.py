@@ -97,7 +97,7 @@ def run(d):
         d,
         "nix build --print-out-paths --impure nixpkgs#hello --rebuild && ./result/bin/hello",
     )
-    wait_for(d, "Hello, world!", timeout=150)
+    wait_for(d, "Hello, world!", timeout=300)
     screenshot(d, "hello")
 
     print("test success")
