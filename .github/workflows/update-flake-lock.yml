@@ -34,11 +34,20 @@ jobs:
           nix flake update
           nix-update --build --version=branch proot-termux --flake
           nix-update --build --version=branch arm64emu --flake
-          pushd overlays/switch-to-configuration && go get -u && go mod tidy && popd
+          pushd overlays/switch-to-configuration
+          go get -u ./...
+          go mod tidy
+          popd
           nix-update --build --version=skip switch-to-configuration --flake
-          pushd overlays/session-login && go get -u && go mod tidy && popd
+          pushd overlays/session-login
+          go get -u ./...
+          go mod tidy
+          popd
           nix-update --build --version=skip session-login --flake
-          pushd overlays/session-login-inner && go get -u && go mod tidy && popd
+          pushd overlays/session-login-inner
+          go get -u ./...
+          go mod tidy
+          popd
           nix-update --build --version=skip session-login-inner.base --flake
       - if: ${{ runner.arch == 'X64' }}
         run: nix-update --build --version=branch tawcroot --flake

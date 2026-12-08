@@ -21,8 +21,8 @@ in
     };
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.nixVersions.nix_2_34;
-      defaultText = lib.literalExpression "pkgs.nixVersions.nix_2_34";
+      default = pkgs.nix;
+      defaultText = lib.literalExpression "pkgs.nix";
       description = ''
         This option specifies the Nix package instance to use throughout the system.
       '';
