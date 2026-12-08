@@ -221,7 +221,7 @@ start_login 0
 wait_for "[LOG] Starting login shell" 36
 run_cmd "nix shell nixpkgs#fastfetch-unwrapped --command fastfetch"
 wait_for "Terminal" 90
-run_cmd "nix build --print-out-paths --impure nixpkgs#hello --rebuild && ./result/bin/hello"
+run_cmd "nix build --print-out-paths --impure nixpkgs#hello-go --rebuild && ./result/bin/hello-go"
 wait_for "Hello, world!" 150
 stop_login
 
