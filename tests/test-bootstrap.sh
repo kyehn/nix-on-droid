@@ -211,7 +211,7 @@ start_login 1
 wait_for "[LOG] Restoring symlinks" 36
 run_cmd "nix --extra-experimental-features nix-command --extra-experimental-features flakes flake new ~/.config/nix-on-droid/template --template github:kyehn/nix-on-droid"
 wait_for "template/nix-on-droid.nix" 36
-run_cmd "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild-ng -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes"
+run_cmd "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes"
 wait_for "The new configuration is" 420
 sleep 3
 stop_login
@@ -221,7 +221,7 @@ start_login 0
 wait_for "[LOG] Starting login shell" 36
 run_cmd "nix shell nixpkgs#fastfetch-unwrapped --command fastfetch"
 wait_for "Terminal" 90
-run_cmd "nix build --print-out-paths --impure nixpkgs#hello --rebuild && ./result/bin/hello"
+run_cmd "nix build --print-out-paths --impure nixpkgs#hello-go --rebuild && ./result/bin/hello-go"
 wait_for "Hello, world!" 150
 stop_login
 

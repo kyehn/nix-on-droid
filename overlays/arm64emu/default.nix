@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "arm64emu";
-  version = "0-unstable-2026-11-29";
+  version = "0-unstable-2026-12-15";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -13,8 +13,8 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sylirre";
     repo = "arm64emu";
-    rev = "e346303b4f61959fa7eb9281f98fa146996bcac7";
-    hash = "sha256-V+eO2tA3VmwQfHe84TPIPhbDvNnB5wjTR4RlVOQjBfA=";
+    rev = "2cf4614656b63afdc0158a0e9aa75aca74f489a3";
+    hash = "sha256-Ou1W5jnL+WdBpo+SaozrNA5dMjSPWUJ1pzra/dyHOBs=";
   };
 
   patches = [

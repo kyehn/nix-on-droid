@@ -50,7 +50,7 @@
     };
     nixos-rebuild = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.nixos-rebuild-ng;
+      default = pkgs.nixos-rebuild;
     };
     smfhManifest = lib.mkOption {
       type = lib.types.path;

@@ -7,13 +7,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "proot-termux";
-  version = "5.1.107.104-unstable-2026-11-24";
+  version = "5.1.107.105-unstable-2026-12-10";
 
   src = fetchFromGitHub {
     repo = "proot";
     owner = "termux";
-    rev = "c0b2d098469a64a88c0a7e240b1a1dc252988cdb";
-    hash = "sha256-lJFKbh5yTBZuXEkvb/dwWI1YtWnvUjNmvE4QEZ2DLfE=";
+    rev = "313522956f1b189a231ae26e06b345c323eb8f44";
+    hash = "sha256-1ZSS/GP1Ayg3H7qe40OMQzx/cclTF0OFS12gQOVCHF8=";
   };
 
   patches = [

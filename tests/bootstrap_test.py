@@ -71,7 +71,7 @@ def run(d):
 
     run_cmd(
         d,
-        "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild-ng -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes",
+        "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes",
     )
     wait_for(d, "The new configuration is", timeout=600)
     screenshot(d, "new-configuration")
@@ -95,7 +95,7 @@ def run(d):
 
     run_cmd(
         d,
-        "nix build --print-out-paths --impure nixpkgs#hello --rebuild && ./result/bin/hello",
+        "nix build --print-out-paths --impure nixpkgs#hello-go --rebuild && ./result/bin/hello-go",
     )
     wait_for(d, "Hello, world!", timeout=300)
     screenshot(d, "hello")

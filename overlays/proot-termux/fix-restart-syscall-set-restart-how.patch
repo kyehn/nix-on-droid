@@ -9,7 +9,7 @@ the rewound wait* never gets a syscall-exit stop back: the ptracer runs
 the syscall outside of PRoot's control and its bookkeeping falls behind,
 which ends with the tracee dying of SIGSEGV.  This is the signature
 seen in the bootstrap CI ("proot info: vpid 1: terminated with signal
-11" right after nixos-rebuild-ng finishes the switch).
+11" right after nixos-rebuild finishes the switch).
 
 restore_original_regs has to go back to false for the same reason
 chain_next_syscall() clears it: the sysexit stage would otherwise
