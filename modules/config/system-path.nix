@@ -77,7 +77,7 @@ in
         openssh
         time
         which
-        config.system.build
+        config.system.build.nixos-rebuild
         process-compose
       ];
       pathsToLink = [
