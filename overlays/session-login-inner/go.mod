@@ -6,14 +6,14 @@ require (
 	github.com/gofrs/flock v0.13.2
 	github.com/gookit/config/v2 v2.2.11
 	github.com/rotisserie/eris v0.5.4
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.1
 	go.uber.org/zap v1.28.0
 )
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/BurntSushi/toml v1.6.0 // indirect
-	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/gookit/goutil v0.10.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect

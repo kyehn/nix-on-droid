@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "tawcroot";
-  version = "8-unstable-2026-12-08";
+  version = "8-unstable-2026-12-19";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -13,8 +13,8 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "wmww";
     repo = "tawc";
-    rev = "30462e6943727d2d11e4a73044ead165ce9876a0";
-    hash = "sha256-IY7f3Vc7ndv1NRVaeZWOhdPj3e2Mzp2SzrpEYGkm5JM=";
+    rev = "dbbb0028b95c229b61c32f65f5d3138e68b210e1";
+    hash = "sha256-OXmEm4PGj/rvzCo3f4DYyq12kG82qPxbxEF8GnzzSJw=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/tawcroot";

@@ -111,6 +111,9 @@ launch_login() {
 		--setenv LANG "C" \
 		--setenv LC_ALL "C" \
 		--setenv PROOT_NO_SECCOMP "1" \
+		--setenv ARM64EMU_PATHFAST_VERIFY "1" \
+		--setenv ARM64EMU_NATIVE_NO_FALLBACK "1" \
+		--setenv ARM64EMU_NATIVE_DEBUG "1" \
 		--setenv TERMUX_VERSION "0.118.0" \
 		--setenv TERMUX_APP_PACKAGE "${PACKAGE_NAME}" \
 		--setenv TERMUX_PREFIX "${INSTALLATION_DIR}" \

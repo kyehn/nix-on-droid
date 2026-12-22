@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "arm64emu";
-  version = "0-unstable-2026-12-15";
+  version = "0-unstable-2026-12-21";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -13,8 +13,8 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "sylirre";
     repo = "arm64emu";
-    rev = "2cf4614656b63afdc0158a0e9aa75aca74f489a3";
-    hash = "sha256-Ou1W5jnL+WdBpo+SaozrNA5dMjSPWUJ1pzra/dyHOBs=";
+    rev = "d3194a7499f09c22cc82a704d64f822b846e2026";
+    hash = "sha256-ZcYx61fMhQxmy+mNJujWsBSV3UGcuFbMdSd6JM3/M/o=";
   };
 
   patches = [
@@ -35,6 +35,13 @@ stdenv.mkDerivation (finalAttrs: {
     # the TLS blocks holding those records instead of unmapping them under the
     # child's feet.
     ./fix-fork-child-thread-records.patch
+    # --work-dir and the program are resolved before cng_install_monitor, so
+    # the optimistic route's openat2 ran with no SIGSYS handler installed yet.
+    # Android 13's app filter refuses openat2, and the trap killed the process
+    # before the monitor could start (exit 159). The fix keeps that resolution
+    # on the plain-openat fallback until the handler exists; the patch also
+    # adds the regression test (an ambient filter that traps openat2, M30).
+    ./fix-startup-openat2-before-sigsys.patch
   ];
 
   buildTarget = "arm64emu";
