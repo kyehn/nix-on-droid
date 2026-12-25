@@ -42,6 +42,20 @@ stdenv.mkDerivation (finalAttrs: {
     # on the plain-openat fallback until the handler exists; the patch also
     # adds the regression test (an ambient filter that traps openat2, M30).
     ./fix-startup-openat2-before-sigsys.patch
+    # Upstream 68fa3edf lists the monitor's own descriptors for a fork child
+    # to close, but a pathname AF_UNIX bind/connect takes its pin's
+    # descriptor over without taking it off that list. The number is closed
+    # and reused by the guest's next close-on-exec pipe, which every fork
+    # child then closes as if it were the monitor's: git's child dup2 of
+    # the pipe fails EBADF. The patch takes the descriptor off the list at
+    # both transfers, clears the list at an exec (whose sweep closes what
+    # it listed), and has the fork child close only the very descriptor
+    # that was listed -- dev/ino/mode and the O_PATH the pin was opened
+    # with, not whatever now has its number. It also stops a CLONE_FILES
+    # child closing listed descriptors out of the table it shares with
+    # its parent, and lists the descriptors fd_lower and the DAC bypass
+    # hold across calls that may block.
+    ./fix-ownfd-stale-unixsock.patch
   ];
 
   buildTarget = "arm64emu";
@@ -64,5 +78,8 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  meta.mainProgram = "arm64emu";
+  meta = {
+    mainProgram = "arm64emu";
+    platforms = [ "aarch64-linux" ];
+  };
 })

@@ -22,10 +22,8 @@
       package = lib.mkOption {
         type = lib.types.package;
         default =
-          if pkgs.stdenv.targetPlatform.isAarch64 then
-            pkgs.arm64emu
-          else if pkgs.stdenv.targetPlatform.isx86_64 then
-            pkgs.tawcroot
+          if pkgs.stdenv.targetPlatform.isAarch64 || pkgs.stdenv.targetPlatform.isx86_64 then
+            pkgs.janux
           else
             pkgs.proot-termux;
       };
@@ -119,6 +117,7 @@
                   (
                     config.system.build.proot.package.meta.mainProgram == "arm64emu"
                     || config.system.build.proot.package.meta.mainProgram == "tawcroot"
+                    || config.system.build.proot.package.meta.mainProgram == "janux"
                   )
                 then
                   lib.removeSuffix "!" s
@@ -128,7 +127,7 @@
             in
             {
               host_path = builtins.elemAt parts 0;
-              guest_location = builtins.elemAt parts 1;
+              guest_location = lib.concatStringsSep ":" (lib.tail parts);
             }
           )
           (
@@ -150,7 +149,7 @@
               "/dev:/dev"
               "/proc:/proc"
               "/sys:/sys"
-              "/system:/system"
+              "/system:/system:ro"
             ]
             ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "proot") [
               "${config.system.build.installationDir}/dev/shm:/dev/shm"
@@ -161,6 +160,14 @@
               "${config.system.build.installationDir}${pkgs.writeText "fakeProcUptime" ''
                 0.00 0.00
               ''}:/proc/uptime"
+            ]
+            # janux puts its SysV/IPC state under the host side of an exact
+            # /run/user/0 bind; without it, it probes the host /dev/shm and
+            # /tmp, neither of which exists on Android.
+            ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "janux") [
+              "${config.system.build.installationDir}/dev/shm:/dev/shm"
+              "/dev/pts:/dev/pts"
+              "${config.system.build.installationDir}/run/user/0:/run/user/0"
             ]
           );
       extraArgs =
@@ -174,9 +181,14 @@
           ]
         else if config.system.build.proot.package.meta.mainProgram == "tawcroot" then
           [
+            # -s: tawcroot setsids itself, as upstream's production
+            # argv does; one session per invocation.
+            "-s"
             "-r"
             config.system.build.installationDir
           ]
+        else if config.system.build.proot.package.meta.mainProgram == "janux" then
+          [ "--no-fake-root" ]
         else
           [
             "--link2symlink"

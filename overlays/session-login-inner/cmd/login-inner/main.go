@@ -220,7 +220,16 @@ func setUser(dryRun bool) error {
 		sugar.Infof("dry-run: chown %s to %d:%d", cfg.User.Home, currentUID, currentGID)
 	} else {
 		if err := os.Chown(cfg.User.Home, currentUID, currentGID); err != nil {
-			return eris.Wrap(err, "failed to chown user home")
+			// The chown only corrects the owner; where it is already
+			// right, an engine or SELinux refusing the call (janux
+			// --no-fake-root forwards it to the host) must not keep
+			// the shell from starting.
+			info, statErr := os.Stat(cfg.User.Home)
+			stat, ok := info.Sys().(*syscall.Stat_t)
+			if statErr != nil || !ok || int(stat.Uid) != currentUID || int(stat.Gid) != currentGID {
+				return eris.Wrap(err, "failed to chown user home")
+			}
+			sugar.Warnf("chown %s failed but owner is already %d:%d: %v", cfg.User.Home, currentUID, currentGID, err)
 		}
 	}
 	return nil

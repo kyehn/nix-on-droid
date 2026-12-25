@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${DROID_UID:=10377}"
-: "${DROID_GID:=10377}"
+: "${DROID_UID:=2147400000}"
+: "${DROID_GID:=2147400000}"
 : "${PACKAGE_NAME:=com.termux.nix}"
 : "${APP_FILES:=/data/data/${PACKAGE_NAME}/files}"
 : "${INSTALLATION_DIR:=${APP_FILES}/usr}"

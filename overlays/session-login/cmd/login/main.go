@@ -119,8 +119,10 @@ func main() {
 			env := os.Environ()
 			env = append(env, "HOME="+cfg.User.Home)
 			env = append(env, "USER="+cfg.User.Name)
-			env = append(env, "PROOT_TMP_DIR="+filepath.Join(cfg.InstallationDir, "tmp"))
-			env = append(env, "PROOT_L2S_DIR="+filepath.Join(cfg.InstallationDir, ".l2s"))
+			if engine == "proot" {
+				env = append(env, "PROOT_TMP_DIR="+filepath.Join(cfg.InstallationDir, "tmp"))
+				env = append(env, "PROOT_L2S_DIR="+filepath.Join(cfg.InstallationDir, ".l2s"))
+			}
 			if engine == "tawcroot" {
 				env = append(env, "TMPDIR=/tmp")
 				env = append(env, "PATH=/bin")
@@ -136,12 +138,26 @@ func main() {
 				args = append(args, "chroot", "--native")
 			}
 			for _, b := range cfg.Proot.Bind {
+				// Installations bootstrapped before these directories were
+				// created would otherwise silently lose the binds.
+				if engine == "janux" &&
+					(b.GuestLocation == "/dev/shm" || b.GuestLocation == "/run/user/0") {
+					if _, err := os.Stat(b.HostPath); os.IsNotExist(err) {
+						_ = os.MkdirAll(b.HostPath, 0o755)
+					}
+				}
 				if _, err := os.Stat(b.HostPath); err == nil {
 					args = append(args, "-b", b.HostPath+":"+b.GuestLocation)
 				}
 			}
 			args = append(args, cfg.Proot.ExtraArgs...)
-			if engine == "arm64emu" {
+			if engine == "janux" {
+				args = append(args, "--user", cfg.User.Name)
+				if err := os.Chdir(cfg.User.Home); err != nil {
+					sugar.Warnf("chdir %s failed: %v", cfg.User.Home, err)
+				}
+			}
+			if engine == "arm64emu" || engine == "janux" {
 				args = append(args, "/")
 			}
 			if engine == "tawcroot" {

@@ -65,6 +65,7 @@
               proot-termux
               arm64emu
               tawcroot
+              janux
               switch-to-configuration
               session-login
               session-login-inner

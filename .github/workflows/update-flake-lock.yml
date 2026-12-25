@@ -34,6 +34,7 @@ jobs:
           nix flake update
           nix-update --build --version=branch proot-termux --flake
           nix-update --build --version=branch arm64emu --flake
+          nix-update --build --version=branch janux --flake
           pushd overlays/switch-to-configuration
           go get -u ./...
           go mod tidy

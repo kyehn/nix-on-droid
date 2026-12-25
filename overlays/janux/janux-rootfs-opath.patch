@@ -1,0 +1,17 @@
+diff --git a/src/jx_main.c b/src/jx_main.c
+index eabedc8..e3a02cb 100644
+--- a/src/jx_main.c
++++ b/src/jx_main.c
+@@ -214,7 +214,11 @@ void c_main(unsigned long *init_sp) {
+     g_scratch_pool = (struct scratch_slot *)spool;
+     g_scratch_pid = (uint32_t)sc0(__NR_getpid);
+ 
+-    long rr = canonicalize_path(argv[argi], O_RDONLY | O_DIRECTORY, g_rootfs, sizeof(g_rootfs));
++    /* O_PATH, as for bind hosts: the rootfs may be "/" itself (the guest
++     * view assembled from binds), which an Android app may search but not
++     * open for reading -- SELinux denies open("/", O_RDONLY) with EACCES,
++     * while O_PATH needs no read permission on the directory. */
++    long rr = canonicalize_path(argv[argi], O_PATH, g_rootfs, sizeof(g_rootfs));
+     if (rr <= 0) die("cannot open rootfs directory", rr);
+     g_rootfs_len = (size_t)rr;
+     g_rootfs_canon = 1;

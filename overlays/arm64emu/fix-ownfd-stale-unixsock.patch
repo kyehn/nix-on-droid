@@ -1,0 +1,244 @@
+diff --git a/src/arm64emu/chroot/native/include/cng/pin.h b/src/arm64emu/chroot/native/include/cng/pin.h
+index 75ebae49..34f35527 100644
+--- a/src/arm64emu/chroot/native/include/cng/pin.h
++++ b/src/arm64emu/chroot/native/include/cng/pin.h
+@@ -118,9 +118,12 @@ void cng_fdwin_enter(void);
+ void cng_fdwin_leave(void);
+ void cng_ownfd_add(int fd);
+ void cng_ownfd_del(int fd);
++void cng_ownfd_clear(void); /* an exec: the sweep closed them all */
+ /* Around the fork: on the forking thread, then on either side of it. */
+ void cng_fdwin_fork_begin(void);
+-void cng_fdwin_fork_end(int child);
++/* `shared_files` is the clone's CLONE_FILES: the child's table is the
++ * parent's, so nothing listed is closed in it. */
++void cng_fdwin_fork_end(int child, int shared_files);
+ 
+ /* The directory the resolver's optimistic route opened (dispatch.c), kept
+  * for the pin of the same call: one per thread, in its scratch slot
+diff --git a/src/arm64emu/chroot/native/monitor/dispatch.c b/src/arm64emu/chroot/native/monitor/dispatch.c
+index 6ca5ed64..5870c2da 100644
+--- a/src/arm64emu/chroot/native/monitor/dispatch.c
++++ b/src/arm64emu/chroot/native/monitor/dispatch.c
+@@ -5311,7 +5311,7 @@ void cng_clone_convert(struct cng_uregs *ur) {
+     } else {
+         cng_held_fork_parent();
+     }
+-    cng_fdwin_fork_end(ret == 0);
++    cng_fdwin_fork_end(ret == 0, (orig_flags & CNG_CLONE_FILES) != 0);
+     if (ret == 0)
+         cng_vfork_child(box);
+     else if (ret < 0)
+@@ -8609,10 +8609,12 @@ __attribute__((noinline)) static long dac_bypass(long nr, long a0, long a1,
+     if (cng_fs_rootfs(root, sizeof root) < sizeof root)
+         lk = sys_openat(CNG_AT_FDCWD, root[0] ? root : "/",
+                         CNG_O_RDONLY | CNG_O_DIRECTORY | CNG_O_CLOEXEC, 0);
+-    if (lk >= 0)
++    if (lk >= 0) {
++        cng_ownfd_add((int)lk); /* held across a call that may block */
+         while (CNG_SYS(__NR_flock, (int)lk, 2 /* LOCK_EX */, 0, 0, 0, 0) ==
+                -EINTR)
+             ;
++    }
+     struct {
+         int fd;
+         unsigned orig, lent;
+@@ -8623,6 +8625,7 @@ __attribute__((noinline)) static long dac_bypass(long nr, long a0, long a1,
+         int fd = dac_next(nr, a, &orig, &lent);
+         if (fd < 0 || cng_pin_dac_lend(fd, lent) != 0)
+             break;
++        cng_ownfd_add(fd); /* as the lock's, above */
+         led[nl].fd = fd;
+         led[nl].orig = orig;
+         led[nl].lent = lent;
+@@ -8651,10 +8654,12 @@ __attribute__((noinline)) static long dac_bypass(long nr, long a0, long a1,
+     }
+     while (nl > 0) {
+         nl--;
++        cng_ownfd_del(led[nl].fd);
+         cng_pin_dac_restore(led[nl].fd, led[nl].orig, led[nl].lent);
+     }
+     if (lk >= 0) {
+         CNG_SYS(__NR_flock, (int)lk, 8 /* LOCK_UN */, 0, 0, 0, 0);
++        cng_ownfd_del((int)lk);
+         sys_close((int)lk);
+     }
+     CNG_SYS(__NR_rt_sigprocmask, 2 /*SIG_SETMASK*/, &mask, 0, 8, 0, 0);
+diff --git a/src/arm64emu/chroot/native/monitor/execve.c b/src/arm64emu/chroot/native/monitor/execve.c
+index 798199b1..26a39250 100644
+--- a/src/arm64emu/chroot/native/monitor/execve.c
++++ b/src/arm64emu/chroot/native/monitor/execve.c
+@@ -144,6 +144,7 @@ void cng_close_cloexec(void) {
+      * stay: the program after the exec is the same session's, the numbers
+      * the same in its filter, and its bindings still bound. */
+     cng_stash_drop_all();
++    cng_ownfd_clear(); /* the sweep below closes what it listed */
+     long dfd = sys_openat(CNG_AT_FDCWD, cng_g_fd_dir,
+                           CNG_O_RDONLY | CNG_O_DIRECTORY | CNG_O_CLOEXEC, 0);
+     if (dfd < 0) {
+diff --git a/src/arm64emu/chroot/native/monitor/pin.c b/src/arm64emu/chroot/native/monitor/pin.c
+index a04bc41e..31003100 100644
+--- a/src/arm64emu/chroot/native/monitor/pin.c
++++ b/src/arm64emu/chroot/native/monitor/pin.c
+@@ -21,8 +21,33 @@
+ 
+ static int g_win;  /* path calls in a window */
+ static int g_gate; /* forks waiting for them, or under way */
+-static int g_own[64]; /* the list: descriptor plus one, 0 for a free entry */
++static int g_own[64]; /* the list: descriptor plus one, 0 for a free entry,
++                       * -1 for one being listed (cng_ownfd_add) */
+ #define OWN_N ((int)(sizeof g_own / sizeof g_own[0]))
++/* What each listed descriptor was when it was listed (st_dev, st_ino and
++ * st_mode at offsets 0, 8 and 16 of the AArch64 struct stat, and its file
++ * status flags): a number alone does not say whose it is by the time a
++ * fork child reads the list, and neither does the inode alone -- the
++ * guest's own close-on-exec open of the very directory a stale pin named
++ * is the same inode at the same number, told from the pin only by the
++ * O_PATH it was not opened with. */
++static unsigned long g_own_dev[OWN_N], g_own_ino[OWN_N];
++static unsigned g_own_mode[OWN_N];
++static int g_own_fl[OWN_N];
++#define OWN_FL_MASK (CNG_O_ACCMODE | CNG_O_PATH)
++
++static int ownfd_is_ours(int i, int fd) {
++    char st[128]; /* AArch64 struct stat */
++    if (sys_fstat(fd, st) != 0)
++        return 0;
++    return *(unsigned long *)st == g_own_dev[i] &&
++           *(unsigned long *)(st + 8) == g_own_ino[i] &&
++           (*(unsigned *)(st + ST_MODE_OFF) & CNG_S_IFMT) ==
++               (g_own_mode[i] & CNG_S_IFMT) &&
++           (sys_fcntl(fd, CNG_F_GETFL, 0) & OWN_FL_MASK) ==
++               (g_own_fl[i] & OWN_FL_MASK) &&
++           (sys_fcntl(fd, CNG_F_GETFD, 0) & 1) == 1;
++}
+ 
+ static void fdwin_sleep(int *w, int v, long ms) {
+     long ts[2] = {0, ms * 1000000};
+@@ -59,33 +84,71 @@ void cng_fdwin_fork_begin(void) {
+         fdwin_sleep(&g_win, w, 1);
+ }
+ 
+-void cng_fdwin_fork_end(int child) {
++void cng_fdwin_fork_end(int child, int shared_files) {
+     if (!child) {
+         if (__atomic_sub_fetch(&g_gate, 1, __ATOMIC_SEQ_CST) == 0)
+             fdwin_wake(&g_gate);
+         return;
+     }
+     g_gate = g_win = 0;
++    if (shared_files)
++        return; /* CLONE_FILES: the table is the parent's too, and closing
++                 * a listed descriptor here closes it there. The list's
++                 * copy stays for this process's own forks; an entry the
++                 * parent takes back meanwhile is stale here, which the
++                 * identity check below is what answers. */
+     for (int i = 0; i < OWN_N; i++) {
+-        int fd = g_own[i] - 1;
++        int v = g_own[i];
+         g_own[i] = 0;
+-        /* Close-on-exec, as each of ours is: a call that a guest handler's
+-         * longjmp abandoned leaves its number here, and by now that can be a
+-         * descriptor of the guest's. */
+-        if (fd >= 0 && (sys_fcntl(fd, CNG_F_GETFD, 0) & 1) == 1)
+-            sys_close(fd);
++        /* Only the very descriptor that was listed: a call a guest handler's
++         * longjmp abandoned, an exec's close-on-exec sweep, or a sibling
++         * thread's death can leave its number here after the descriptor
++         * itself is gone, and by now that number can be the guest's own
++         * close-on-exec pipe -- which a CLOEXEC check alone cannot tell
++         * from a pin, and closing it leaves the child's dup2 of it EBADF.
++         * An entry still being listed (-1) is left: its descriptor leaks
++         * into the child, close-on-exec, rather than being guessed at. */
++        if (v > 0 && ownfd_is_ours(i, v - 1))
++            sys_close(v - 1);
+     }
+ }
+ 
+ void cng_ownfd_add(int fd) {
++    char st[128]; /* AArch64 struct stat */
++    unsigned long dev = 0, ino = 0;
++    unsigned mode = 0;
++    int fl = -1;
++    if (sys_fstat(fd, st) == 0) {
++        dev = *(unsigned long *)st;
++        ino = *(unsigned long *)(st + 8);
++        mode = *(unsigned *)(st + ST_MODE_OFF);
++        fl = (int)sys_fcntl(fd, CNG_F_GETFL, 0);
++    }
+     for (int k = 0; k < OWN_N; k++) {
+-        int free = 0;
+-        if (__atomic_compare_exchange_n(&g_own[(fd + k) % OWN_N], &free, fd + 1,
+-                                        0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED))
++        int i = (fd + k) % OWN_N, free = 0;
++        /* Claim the entry before writing what it names, and publish the
++         * number last: a fork child that reads the list between the two
++         * sees the claim, not a number wearing the last entry's identity. */
++        if (__atomic_compare_exchange_n(&g_own[i], &free, -1, 0,
++                                        __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
++            g_own_dev[i] = dev;
++            g_own_ino[i] = ino;
++            g_own_mode[i] = mode;
++            g_own_fl[i] = fl;
++            __atomic_store_n(&g_own[i], fd + 1, __ATOMIC_RELEASE);
+             return;
++        }
+     }
+ }
+ 
++/* An exec's close-on-exec sweep closes every listed descriptor that is
++ * still open; none of the numbers is ours in the new program, whatever it
++ * opens at them. */
++void cng_ownfd_clear(void) {
++    for (int i = 0; i < OWN_N; i++)
++        __atomic_store_n(&g_own[i], 0, __ATOMIC_RELEASE);
++}
++
+ void cng_ownfd_del(int fd) {
+     for (int k = 0; k < OWN_N; k++) {
+         int is = fd + 1;
+@@ -557,11 +620,15 @@ long cng_fd_lower(long fd, int *const *ours, int n, int cloexec, int keep) {
+         moved = sys_fcntl(to, CNG_F_DUPFD_CLOEXEC, fd + 1);
+         if (moved < 0)
+             return fd;
++        cng_ownfd_add((int)moved); /* ours still, at its new number */
+     }
+     cng_ownfd_del(to); /* the guest's from here, or closed unlisted below */
+     if (CNG_SYS(__NR_dup3, fd, to, cloexec ? CNG_O_CLOEXEC : 0, 0, 0, 0) < 0) {
+-        if (moved >= 0)
++        if (moved >= 0) {
++            cng_ownfd_del((int)moved);
+             sys_close((int)moved);
++        }
++        cng_ownfd_add(to); /* still ours: the move never happened */
+         return fd;
+     }
+     sys_close((int)fd);
+diff --git a/src/arm64emu/chroot/native/monitor/unixsock.c b/src/arm64emu/chroot/native/monitor/unixsock.c
+index c5fb8d02..39693a54 100644
+--- a/src/arm64emu/chroot/native/monitor/unixsock.c
++++ b/src/arm64emu/chroot/native/monitor/unixsock.c
+@@ -571,8 +571,13 @@ int cng_sun_in(struct cng_sun_xlate *x, int fd, const void *addr, long alen,
+          * bind succeeds (cng_sun_done), for the binding. Without a record,
+          * the directory is only the bind's. */
+         struct sun_fb *e = pin.own ? sun_fb_take() : 0;
+-        int dfd = pin.dfd;
++        int dfd = pin.dfd, own = pin.own;
+         pin.own = 0; /* ours now */
++        /* The record's from here, not a pin's: off the fork child's list
++         * (pin.h), or its number, once closed and reused by the guest's
++         * own close-on-exec pipe, is closed again in every fork child. */
++        if (own && dfd >= 0)
++            cng_ownfd_del(dfd);
+         if (e)
+             dfd = (int)cng_held_keep(dfd, &e->pfd);
+         size_t n = cng_snprintf(out + SUN_HDR, SUN_PATH_MAX, "/proc/%d/fd/%d/%s",
+@@ -601,6 +606,8 @@ int cng_sun_in(struct cng_sun_xlate *x, int fd, const void *addr, long alen,
+     x->len = (long)(SUN_HDR + ll + 1);
+     x->dirfd = pin.leaf;
+     pin.leaf = -1; /* ours now, until the kernel has resolved it */
++    if (x->dirfd >= 0)
++        cng_ownfd_del(x->dirfd); /* as at the bind transfer above */
+     cng_unpin(&pin);
+     x->applied = 1;
+     return 1;
