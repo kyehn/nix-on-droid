@@ -4,11 +4,16 @@ now reports through set_result whether the caller may write the
 result back; on ARM SYSARG_RESULT shares a register with SYSARG_1,
 so poking a restarted zero would corrupt the wait pid argument.
 
+Rebased onto the 2026-12-22 wait rewrite (9feea11 "ptrace: deliver
+signals to a tracer that is waiting"): upstream rewrote wait.c but
+kept update_wait_status() returning 0 on the restarted path, so the
+clobber is still there.
+
 diff --git a/src/ptrace/wait.c b/src/ptrace/wait.c
-index 74357f3..80172d7 100644
+index 0b612c6..50760d5 100644
 --- a/src/ptrace/wait.c
 +++ b/src/ptrace/wait.c
-@@ -179,8 +179,9 @@ static int update_wait_status(Tracee *ptracer, Tracee *ptracee)
+@@ -413,8 +413,9 @@ static int go_on_waiting(Tracee *ptracer)
   * of the ptrace mechanism. This function returns -errno if an error
   * occured, otherwise the pid of the expected tracee.
   */
@@ -19,7 +24,7 @@ index 74357f3..80172d7 100644
  	Tracee *ptracee;
  	word_t options;
  	int status;
-@@ -221,6 +222,14 @@ int translate_wait_exit(Tracee *ptracer)
+@@ -446,6 +447,14 @@ int translate_wait_exit(Tracee *ptracer)
  	}
  
  	status = update_wait_status(ptracer, ptracee);
@@ -35,7 +40,7 @@ index 74357f3..80172d7 100644
  		return status;
  
 diff --git a/src/ptrace/wait.h b/src/ptrace/wait.h
-index 8648f6f..25df29a 100644
+index 04dbff8..94e0f53 100644
 --- a/src/ptrace/wait.h
 +++ b/src/ptrace/wait.h
 @@ -28,7 +28,7 @@
@@ -44,22 +49,24 @@ index 8648f6f..25df29a 100644
  extern int translate_wait_enter(Tracee *ptracer);
 -extern int translate_wait_exit(Tracee *ptracer);
 +extern int translate_wait_exit(Tracee *ptracer, bool *set_result);
+ extern void interrupt_wait(Tracee *ptracer);
+ extern void check_wakeup(Tracee *ptracer);
  extern bool handle_ptracee_event(Tracee *ptracee, int wait_status);
- 
- /* __WCLONE: Wait for "clone" children only.  If omitted then wait for
 diff --git a/src/syscall/exit.c b/src/syscall/exit.c
-index 51db978..72d34f3 100644
+index bbd5eab..66ec7b4 100644
 --- a/src/syscall/exit.c
 +++ b/src/syscall/exit.c
-@@ -796,12 +796,16 @@ void translate_syscall_exit(Tracee *tracee)
+@@ -785,14 +785,18 @@ void translate_syscall_exit(Tracee *tracee)
  		break;
  
  	case PR_wait4:
 -	case PR_waitpid:
 +	case PR_waitpid: {
 +		bool set_result = true;
- 		if (tracee->as_ptracer.waits_in != WAITS_IN_PROOT)
+ 		if (tracee->as_ptracer.waits_in != WAITS_IN_PROOT) {
+ 			tracee->as_ptracer.waits_in = DOESNT_WAIT;
  			goto end;
+ 		}
  
 -		status = translate_wait_exit(tracee);
 +		status = translate_wait_exit(tracee, &set_result);

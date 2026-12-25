@@ -1,8 +1,8 @@
 diff --git a/src/arm64emu/chroot/native/monitor/dispatch.c b/src/arm64emu/chroot/native/monitor/dispatch.c
-index dc51fd1..2e007e7 100644
+index 6ca5ed64..1fba57cf 100644
 --- a/src/arm64emu/chroot/native/monitor/dispatch.c
 +++ b/src/arm64emu/chroot/native/monitor/dispatch.c
-@@ -1502,7 +1502,10 @@ static long open_linkless(const char *dir, size_t dl) {
+@@ -1578,7 +1578,10 @@ static long open_linkless(const char *dir, size_t dl) {
      int h = cng_held_at(dir, &rel);
      int at = h >= 0 ? h : CNG_AT_FDCWD;
      long fd = -ENOSYS;
@@ -16,7 +16,7 @@ index dc51fd1..2e007e7 100644
          fd = CNG_SYS(__NR_openat2, at, (long)rel, (long)&how, sizeof how, 0, 0);
 diff --git a/tests/arm64emu/chroot/native/guests/o2call.c b/tests/arm64emu/chroot/native/guests/o2call.c
 new file mode 100644
-index 0000000..ac4073b
+index 00000000..ac4073b1
 --- /dev/null
 +++ b/tests/arm64emu/chroot/native/guests/o2call.c
 @@ -0,0 +1,14 @@
@@ -36,7 +36,7 @@ index 0000000..ac4073b
 +}
 diff --git a/tests/arm64emu/chroot/native/guests/o2trap.c b/tests/arm64emu/chroot/native/guests/o2trap.c
 new file mode 100644
-index 0000000..16c8cb9
+index 00000000..16c8cb9d
 --- /dev/null
 +++ b/tests/arm64emu/chroot/native/guests/o2trap.c
 @@ -0,0 +1,32 @@
@@ -72,13 +72,13 @@ index 0000000..16c8cb9
 +    perror("o2trap: execv");
 +    return 127;
 +}
-diff --git a/tests/arm64emu/chroot/native/m30_startup_openat2.sh b/tests/arm64emu/chroot/native/m30_startup_openat2.sh
+diff --git a/tests/arm64emu/chroot/native/m31_startup_openat2.sh b/tests/arm64emu/chroot/native/m31_startup_openat2.sh
 new file mode 100644
-index 0000000..1ec8b9a
+index 00000000..e7d2fc5b
 --- /dev/null
-+++ b/tests/arm64emu/chroot/native/m30_startup_openat2.sh
++++ b/tests/arm64emu/chroot/native/m31_startup_openat2.sh
 @@ -0,0 +1,82 @@
-+# M30: startup path resolution under an ambient openat2 trap (sourced by
++# M31: startup path resolution under an ambient openat2 trap (sourced by
 +# tests/arm64emu/chroot/native/run.sh).
 +#
 +# Android 13's app filter refuses openat2, and the native tier installs its
@@ -93,18 +93,18 @@ index 0000000..1ec8b9a
 +# others pass for the wrong reason. ARM64EMU_PATHFAST_OFF would take the walk
 +# and mask the bug, and ARM64EMU_OPENAT2_FORCE_DENY is applied by the startup
 +# probe, after the resolution: neither can stand in for the ambient filter.
-+echo "== M30: startup resolution under an ambient openat2 trap =="
++echo "== M31: startup resolution under an ambient openat2 trap =="
 +
-+M30D=$(mktemp -d)
-+mkdir -p "$M30D/root/sub" "$M30D/host" "$M30D/work" \
-+    "$M30D/rf/etc" "$M30D/rf/bin" "$M30D/rf/sub"
-+printf 'cng-live\n' >"$M30D/rf/etc/greeting"
++M31D=$(mktemp -d)
++mkdir -p "$M31D/root/sub" "$M31D/host" "$M31D/work" \
++    "$M31D/rf/etc" "$M31D/rf/bin" "$M31D/rf/sub"
++printf 'cng-live\n' >"$M31D/rf/etc/greeting"
 +
-+_m30_ambient=0
-+if guest_cc_report "$M30D/o2trap" tests/arm64emu/chroot/native/guests/o2trap.c &&
-+    guest_cc_report "$M30D/o2call" tests/arm64emu/chroot/native/guests/o2call.c; then
++_m31_ambient=0
++if guest_cc_report "$M31D/o2trap" tests/arm64emu/chroot/native/guests/o2trap.c &&
++    guest_cc_report "$M31D/o2call" tests/arm64emu/chroot/native/guests/o2call.c; then
 +    _label="the ambient filter really traps openat2"
-+    _got=$(emu_t 60 "$M30D/o2trap" "$M30D/o2call" 2>&1)
++    _got=$(emu_t 60 "$M31D/o2trap" "$M31D/o2call" 2>&1)
 +    _rc=$?
 +    case "$_got" in
 +    *"SKIP: no seccomp filter can be installed here"*)
@@ -112,19 +112,19 @@ index 0000000..1ec8b9a
 +        ;;
 +    *)
 +        check "$_label" 159 "$_rc"
-+        [ "$_rc" = 159 ] && _m30_ambient=1
++        [ "$_rc" = 159 ] && _m31_ambient=1
 +        ;;
 +    esac
 +fi
 +
-+if [ "$_m30_ambient" = 1 ] &&
-+    guest_cc_report "$M30D/root/hello" tests/arm64emu/chroot/native/guests/hello.c &&
-+    guest_cc_report "$M30D/host/hello" tests/arm64emu/chroot/native/guests/hello.c &&
-+    guest_cc_report "$M30D/rf/bin/readfile" tests/arm64emu/chroot/native/guests/readfile.c; then
++if [ "$_m31_ambient" = 1 ] &&
++    guest_cc_report "$M31D/root/hello" tests/arm64emu/chroot/native/guests/hello.c &&
++    guest_cc_report "$M31D/host/hello" tests/arm64emu/chroot/native/guests/hello.c &&
++    guest_cc_report "$M31D/rf/bin/readfile" tests/arm64emu/chroot/native/guests/readfile.c; then
 +    _label="a startup resolution survives an ambient openat2 trap"
 +    # shellcheck disable=SC2086  # $ARM64EMU_NATIVE_GUEST_BINDS is a deliberately split arg list
-+    _got=$(emu_t 60 "$M30D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
-+        $ARM64EMU_NATIVE_GUEST_BINDS -w /sub "$M30D/root" /hello 2>&1)
++    _got=$(emu_t 60 "$M31D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
++        $ARM64EMU_NATIVE_GUEST_BINDS -w /sub "$M31D/root" /hello 2>&1)
 +    _rc=$?
 +    check "$_label" 42 "$_rc"
 +    check_contains "...and the guest runs" "guest: argc=1 argv0=/hello" "$_got"
@@ -136,10 +136,10 @@ index 0000000..1ec8b9a
 +    _got=$(
 +        export ARM64EMU_NATIVE_DEBUG=1
 +        # shellcheck disable=SC2086  # $ARM64EMU_NATIVE_GUEST_BINDS is a deliberately split arg list
-+        emu_t 60 "$M30D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
-+            -b "$M30D/host:/nix" $ARM64EMU_NATIVE_GUEST_BINDS \
++        emu_t 60 "$M31D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
++            -b "$M31D/host:/nix" $ARM64EMU_NATIVE_GUEST_BINDS \
 +            --share-abstract-sockets --shared-proc \
-+            --link2symlink --work-dir "$M30D/work" / /nix/hello 2>&1
++            --link2symlink --work-dir "$M31D/work" / /nix/hello 2>&1
 +    )
 +    _rc=$?
 +    check "$_label" 42 "$_rc"
@@ -150,25 +150,25 @@ index 0000000..1ec8b9a
 +    # monitor's own path translation is under it too.
 +    _label="a guest's file open after startup survives it"
 +    # shellcheck disable=SC2086  # $ARM64EMU_NATIVE_GUEST_BINDS is a deliberately split arg list
-+    _got=$(emu_t 60 "$M30D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
-+        $ARM64EMU_NATIVE_GUEST_BINDS -w /sub "$M30D/rf" /bin/readfile 2>&1)
++    _got=$(emu_t 60 "$M31D/o2trap" "$ARM64EMU_NATIVE_BIN" chroot --native \
++        $ARM64EMU_NATIVE_GUEST_BINDS -w /sub "$M31D/rf" /bin/readfile 2>&1)
 +    _rc=$?
 +    check "$_label" 0 "$_rc"
 +    check_contains "...and reads the file" "cng-live" "$_got"
 +else
-+    [ "$_m30_ambient" = 1 ] ||
++    [ "$_m31_ambient" = 1 ] ||
 +        skip "startup rows: the ambient filter was not shown live"
 +fi
-+rm -rf "$M30D"
++rm -rf "$M31D"
 diff --git a/tests/arm64emu/chroot/native/run.sh b/tests/arm64emu/chroot/native/run.sh
-index 2430b51..26efe18 100755
+index 055b8ddf..26e8eded 100755
 --- a/tests/arm64emu/chroot/native/run.sh
 +++ b/tests/arm64emu/chroot/native/run.sh
-@@ -138,6 +138,7 @@ if [ -f tests/arm64emu/chroot/native/m26_pinned.sh ]; then . tests/arm64emu/chro
- if [ -f tests/arm64emu/chroot/native/m27_tty.sh ]; then . tests/arm64emu/chroot/native/m27_tty.sh; fi
- if [ -f tests/arm64emu/chroot/native/m28_dacroot.sh ]; then . tests/arm64emu/chroot/native/m28_dacroot.sh; fi
- if [ -f tests/arm64emu/chroot/native/m29_tier.sh ]; then . tests/arm64emu/chroot/native/m29_tier.sh; fi
-+if [ -f tests/arm64emu/chroot/native/m30_startup_openat2.sh ]; then . tests/arm64emu/chroot/native/m30_startup_openat2.sh; fi
+@@ -149,6 +149,7 @@ if want native/m28_dacroot && [ -f tests/arm64emu/chroot/native/m28_dacroot.sh ]
+ if want native/m29_tier && [ -f tests/arm64emu/chroot/native/m29_tier.sh ]; then . tests/arm64emu/chroot/native/m29_tier.sh; fi
+ # Its items are the programs it runs, parity/NAME: no want of its own here.
+ if [ -f tests/arm64emu/chroot/native/m30_parity.sh ]; then . tests/arm64emu/chroot/native/m30_parity.sh; fi
++if want native/m31_startup_openat2 && [ -f tests/arm64emu/chroot/native/m31_startup_openat2.sh ]; then . tests/arm64emu/chroot/native/m31_startup_openat2.sh; fi
  
  echo
  echo "== summary: $pass passed, $fail failed, $skipped skipped =="

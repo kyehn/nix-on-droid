@@ -7,7 +7,7 @@ require (
 	github.com/gookit/config/v2 v2.2.11
 	github.com/rotisserie/eris v0.5.4
 	github.com/shirou/gopsutil/v4 v4.26.11
-	github.com/urfave/cli/v3 v3.16.1
+	github.com/urfave/cli/v3 v3.16.3
 	go.uber.org/zap v1.28.0
 )
 

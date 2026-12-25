@@ -207,18 +207,18 @@ index 496d014..36080b1 100644
  		note(tracee, ERROR, INTERNAL,
  			"it seems the current temporary directory (%s) "
 diff --git a/src/extension/ashmem_memfd/ashmem_memfd.c b/src/extension/ashmem_memfd/ashmem_memfd.c
-index b215af8..8ab9c07 100644
+index bee2e50..cf7c9f6 100644
 --- a/src/extension/ashmem_memfd/ashmem_memfd.c
 +++ b/src/extension/ashmem_memfd/ashmem_memfd.c
-@@ -1,6 +1,7 @@
- #if defined(__ANDROID__) || defined(__BIONIC__)
+@@ -2,6 +2,7 @@
  
+ #include <stdint.h>       /* UINT32_MAX,  */
  #include <stdlib.h>
 +#include "android_compat.h"
+ #include <string.h>       /* memset(3), strcmp(3),  */
  #include <signal.h>
  #include <unistd.h>
- #include <sys/syscall.h>  /* __NR_memfd_create,  */
-@@ -48,12 +49,12 @@ static int detect_memfd_support() {
+@@ -54,12 +55,12 @@ static int detect_memfd_support() {
  	}
  
  	int reply_pipe[2];
@@ -269,7 +269,7 @@ index 94cb350..11a3de1 100644
  	}
  
 diff --git a/src/extension/fake_id0/fake_id0.c b/src/extension/fake_id0/fake_id0.c
-index e138414..9682a31 100644
+index 89d58d0..9b886d7 100644
 --- a/src/extension/fake_id0/fake_id0.c
 +++ b/src/extension/fake_id0/fake_id0.c
 @@ -21,6 +21,7 @@
@@ -452,7 +452,7 @@ index eddd331..e940922 100644
             return status;
          }
 diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
-index 256dfee..d99b38a 100644
+index d2cf5c1..96d65d6 100644
 --- a/src/extension/link2symlink/link2symlink.c
 +++ b/src/extension/link2symlink/link2symlink.c
 @@ -1,4 +1,5 @@
@@ -461,7 +461,7 @@ index 256dfee..d99b38a 100644
  #include <stdlib.h>    /* getenv, free, */
  #include <fcntl.h>     /* open(2), openat(2), AT_FDCWD, O_*, */
  #include <unistd.h>    /* symlink(2), symlinkat(2), readlink(2), lstat(2), unlink(2), unlinkat(2)*/
-@@ -251,7 +252,7 @@ static int l2s_lstat(const char *path, struct stat *statl)
+@@ -254,7 +255,7 @@ static int l2s_lstat(const char *path, struct stat *statl)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -470,7 +470,7 @@ index 256dfee..d99b38a 100644
  }
  
  static int l2s_symlink(const char *target, const char *path)
-@@ -262,7 +263,7 @@ static int l2s_symlink(const char *target, const char *path)
+@@ -265,7 +266,7 @@ static int l2s_symlink(const char *target, const char *path)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -479,7 +479,7 @@ index 256dfee..d99b38a 100644
  }
  
  static int l2s_unlink(const char *path)
-@@ -273,7 +274,7 @@ static int l2s_unlink(const char *path)
+@@ -276,7 +277,7 @@ static int l2s_unlink(const char *path)
  	if (l2s_entry(path, &dir_fd, &name) < 0)
  		return -1;
  
@@ -488,7 +488,7 @@ index 256dfee..d99b38a 100644
  }
  
  static int l2s_rename(const char *old_path, const char *new_path)
-@@ -289,7 +290,7 @@ static int l2s_rename(const char *old_path, const char *new_path)
+@@ -292,7 +293,7 @@ static int l2s_rename(const char *old_path, const char *new_path)
  		return -1;
  
  	if (old_dir_fd < 0 && new_dir_fd < 0)
@@ -497,7 +497,7 @@ index 256dfee..d99b38a 100644
  
  	/* An absolute path with AT_FDCWD is the side that isn't in the
  	 * l2s directory -- the file being moved into it, typically.  */
-@@ -651,7 +652,7 @@ static bool find_moved_intermediate(const char link[PATH_MAX], const char interm
+@@ -654,7 +655,7 @@ static bool find_moved_intermediate(const char link[PATH_MAX], const char interm
  		}
  
  		*slash = '\0';
@@ -506,7 +506,7 @@ index 256dfee..d99b38a 100644
  			below = intermediate + strlen(directory) + 1;
  			break;
  		}
-@@ -1267,7 +1268,7 @@ static int link_symbolic_link(Tracee *tracee, const char target[PATH_MAX], Reg l
+@@ -1270,7 +1271,7 @@ static int link_symbolic_link(Tracee *tracee, const char target[PATH_MAX], Reg l
  	if (status < 0)
  		return status;
  
@@ -515,7 +515,7 @@ index 256dfee..d99b38a 100644
  		return -errno;
  
  	poke_reg(tracee, SYSARG_RESULT, 0);
-@@ -1311,7 +1312,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+@@ -1314,7 +1315,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
  		return status;
  
  	/* Sanity check: directories can't be linked.  */
@@ -524,7 +524,7 @@ index 256dfee..d99b38a 100644
  	if (status < 0)
  		return errno > 0 ? -errno : -ENOENT;
  	if (S_ISDIR(statl.st_mode))
-@@ -1459,7 +1460,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+@@ -1462,7 +1463,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
  		status = notify_extensions(tracee, LINK2SYMLINK_RENAME, (intptr_t) original, (intptr_t) final);
  
  		/* Symlink the original path to the intermediate one.  */
@@ -533,7 +533,7 @@ index 256dfee..d99b38a 100644
  			status = -errno;
  
  		/* Otherwise put the file back where it was, unless its name
-@@ -1508,7 +1509,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+@@ -1511,7 +1512,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
  
  	/* Perform symlink() operation within PRoot.  */
  	status = 0;
@@ -542,7 +542,7 @@ index 256dfee..d99b38a 100644
  		status = -errno;
  	if (status < 0) {
  		(void) decrement_intermediate_count(tracee, original, intermediate);
-@@ -1802,12 +1803,12 @@ static int decrement_removed_link_count(Tracee *tracee, const char link[PATH_MAX
+@@ -1805,12 +1806,12 @@ static int decrement_removed_link_count(Tracee *tracee, const char link[PATH_MAX
  	*slash = '\0';
  
  	if (stat(directory, &statl) < 0
@@ -557,7 +557,7 @@ index 256dfee..d99b38a 100644
  
  	return status;
  }
-@@ -2084,7 +2085,7 @@ static bool grant_permissions(const char *path, mode_t *mode)
+@@ -2087,7 +2088,7 @@ static bool grant_permissions(const char *path, mode_t *mode)
  	if ((statd.st_mode & S_IRWXU) == S_IRWXU)
  		return false;
  
@@ -566,7 +566,7 @@ index 256dfee..d99b38a 100644
  		return false;
  
  	*mode = statd.st_mode & 07777;
-@@ -2176,11 +2177,13 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+@@ -2179,11 +2180,13 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
  		goto end;
  
  	for (i = 0; i < nb_entries; i++) {
@@ -582,7 +582,7 @@ index 256dfee..d99b38a 100644
  		}
  		if (status < 0) {
  			VERBOSE(tracee, 1, "link2symlink: can't remove \"%s\", errno=%d", entries[i], errno);
-@@ -2192,15 +2195,17 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+@@ -2195,15 +2198,17 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
  			(void) notify_extensions(tracee, LINK2SYMLINK_UNLINK, (intptr_t) entries[i], 0);
  	}
  
@@ -603,7 +603,7 @@ index 256dfee..d99b38a 100644
  			}
  		}
  	}
-@@ -2209,7 +2214,7 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+@@ -2212,7 +2217,7 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
  		return 0;
  end:
  	if (granted)
@@ -612,7 +612,7 @@ index 256dfee..d99b38a 100644
  
  	return status;
  }
-@@ -2346,7 +2351,7 @@ static int handle_sysexit_end(Extension *extension)
+@@ -2425,7 +2430,7 @@ static int handle_sysexit_end(Extension *extension)
  			name++;
  
  		/* Check if it is a link */
@@ -621,7 +621,7 @@ index 256dfee..d99b38a 100644
  
  		if (strncmp(name, PREFIX, strlen(PREFIX)) == 0) {
  			if (S_ISLNK(statl.st_mode)) {
-@@ -2393,7 +2398,7 @@ static int handle_sysexit_end(Extension *extension)
+@@ -2475,7 +2480,7 @@ static int handle_sysexit_end(Extension *extension)
  		if (read_intermediate(intermediate, final) < 0)
  			return 0;
  
@@ -629,8 +629,8 @@ index 256dfee..d99b38a 100644
 +		if (l2s_lstat(final, &finalStat) < 0)
  			return 0;
  
- 		final_proc_stat:
-@@ -2693,7 +2698,7 @@ static int handle_linkat_from_proc_fd(Tracee *tracee) {
+ 		link_count = get_link_count(final);
+@@ -2768,7 +2773,7 @@ static int handle_linkat_from_proc_fd(Tracee *tracee) {
  	 * Delete target file (we'll be replacing it).
  	 * Ignore result of unlink, file could or could not exist,
  	 * we'll report failure of open though  */
@@ -668,7 +668,7 @@ index 1fc290a..b3f0921 100644
  	int status = sysvipc_msg_deliver(tracee, config, queue, found_item, current_time);
  
 diff --git a/src/extension/sysvipc/sysvipc_shm.c b/src/extension/sysvipc/sysvipc_shm.c
-index c3c02fd..e60dcaa 100644
+index da84760..2dac300 100644
 --- a/src/extension/sysvipc/sysvipc_shm.c
 +++ b/src/extension/sysvipc/sysvipc_shm.c
 @@ -1,4 +1,5 @@
@@ -701,7 +701,7 @@ index c3c02fd..e60dcaa 100644
  			if (forked == 0) {
  				execl("/proc/self/exe", "proot", "--shm-helper", NULL);
  				perror("proot-shm-helper: execl");
-@@ -851,7 +852,7 @@ void sysvipc_shm_helper_main() {
+@@ -853,7 +854,7 @@ void sysvipc_shm_helper_main() {
  
  	if (listen(socket_server_fd, 1) < 0) {
  		perror("proot-shm-helper: listen");
@@ -710,7 +710,7 @@ index c3c02fd..e60dcaa 100644
  		_exit(0);
  	}
  
-@@ -882,7 +883,7 @@ void sysvipc_shm_helper_main() {
+@@ -884,7 +885,7 @@ void sysvipc_shm_helper_main() {
  			break;
  		case SHMHELPER_DISTRIBUTE:
  		{
@@ -719,7 +719,7 @@ index c3c02fd..e60dcaa 100644
  
  			char nothing = '!';
  			struct iovec nothing_ptr = { .iov_base = &nothing, .iov_len = 1 };
-@@ -956,6 +957,6 @@ void sysvipc_shm_helper_main() {
+@@ -958,6 +959,6 @@ void sysvipc_shm_helper_main() {
  		}
  	}
  
@@ -728,7 +728,7 @@ index c3c02fd..e60dcaa 100644
  	_exit(0);
  }
 diff --git a/src/path/binding.c b/src/path/binding.c
-index 4e7280e..56088fc 100644
+index 950593c..a565e5d 100644
 --- a/src/path/binding.c
 +++ b/src/path/binding.c
 @@ -22,6 +22,7 @@
@@ -739,7 +739,7 @@ index 4e7280e..56088fc 100644
  #include <unistd.h>   /* getcwd(2), lstat(2), */
  #include <string.h>   /* string(3),  */
  #include <strings.h>  /* bzero(3), */
-@@ -744,7 +745,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
+@@ -773,7 +774,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
  
  	if (   iterator == NULL
  	    || is_bound(tracee, host_path, length, guest_path)
@@ -748,7 +748,7 @@ index 4e7280e..56088fc 100644
  	    || S_ISDIR(statl.st_mode))
  		return 0;
  
-@@ -760,7 +761,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
+@@ -789,7 +790,7 @@ int keep_bound_file(Tracee *tracee, const char *host_path, const char *guest_pat
  	kept->length = strlen(kept->path);
  
  	/* It replaces the empty temporary file.  */
@@ -757,7 +757,7 @@ index 4e7280e..56088fc 100644
  		VERBOSE(tracee, 1, "can't keep '%s' for its bindings: %s",
  			host_path, strerror(errno));
  		talloc_free(kept);
-@@ -977,7 +978,7 @@ static void initialize_binding(Tracee *tracee, Binding *binding)
+@@ -1006,7 +1007,7 @@ static void initialize_binding(Tracee *tracee, Binding *binding)
  		 * is coerced to S_IFREG like char/block devices: build_glue()
  		 * can't reproduce those with mknod(2), so a regular-file
  		 * placeholder is used instead.  */
@@ -767,7 +767,7 @@ index 4e7280e..56088fc 100644
  				|| S_ISLNK(statl.st_mode)
  				? S_IFREG : statl.st_mode & S_IFMT);
 diff --git a/src/path/canon.c b/src/path/canon.c
-index 3629458..894ce48 100644
+index 58a9d3d..e8e3e92 100644
 --- a/src/path/canon.c
 +++ b/src/path/canon.c
 @@ -21,6 +21,7 @@
@@ -963,7 +963,7 @@ index f31b127..9315d36 100644
  		note(NULL, ERROR, SYSTEM, "can't create temporary directory");
  		note(NULL, INFO, USER, "Please set PROOT_TMP_DIR env. variable "
 diff --git a/src/syscall/enter.c b/src/syscall/enter.c
-index c46b6bc..431d02b 100644
+index a687dfc..0798809 100644
 --- a/src/syscall/enter.c
 +++ b/src/syscall/enter.c
 @@ -21,6 +21,7 @@
@@ -974,7 +974,7 @@ index c46b6bc..431d02b 100644
  #include <talloc.h>      /* talloc_*, */
  #include <sys/un.h>      /* struct sockaddr_un, */
  #include <linux/net.h>   /* SYS_*, */
-@@ -522,7 +523,7 @@ static void cover_cwd(Tracee *tracee, const char *guest_path)
+@@ -529,7 +530,7 @@ static void cover_cwd(Tracee *tracee, const char *guest_path)
  		return;
  
  	if (   translate_path(tracee, host_path, AT_FDCWD, ".", false) < 0
@@ -983,7 +983,7 @@ index c46b6bc..431d02b 100644
  	    || !S_ISDIR(statl.st_mode))
  		return;
  
-@@ -952,7 +953,7 @@ int apply_emulated_chroot(Tracee *tracee, word_t address, bool permitted)
+@@ -959,7 +960,7 @@ int apply_emulated_chroot(Tracee *tracee, word_t address, bool permitted)
  	/* The kernel checks the permission to search the new root
  	 * before the privilege.  */
  	if (!permitted)
@@ -992,7 +992,7 @@ index c46b6bc..431d02b 100644
  
  	/* Nothing changes when the new root is the current one.  */
  	if (compare_paths(get_root(tracee), new_root_host) == PATHS_ARE_EQUAL)
-@@ -2733,7 +2734,7 @@ int translate_syscall_enter(Tracee *tracee)
+@@ -2837,7 +2838,7 @@ int translate_syscall_enter(Tracee *tracee)
  		if (status < 0)
  			break;
  
@@ -1002,7 +1002,7 @@ index c46b6bc..431d02b 100644
  			break;
  
 diff --git a/src/syscall/exit.c b/src/syscall/exit.c
-index 3d16457..51db978 100644
+index 7cdc98e..e056f7d 100644
 --- a/src/syscall/exit.c
 +++ b/src/syscall/exit.c
 @@ -29,6 +29,7 @@
@@ -1013,7 +1013,7 @@ index 3d16457..51db978 100644
  
  #include "cli/note.h"
  #include "syscall/syscall.h"
-@@ -114,7 +115,7 @@ void translate_syscall_exit(Tracee *tracee)
+@@ -115,7 +116,7 @@ void translate_syscall_exit(Tracee *tracee)
  		if (status < 0 && tracee->fs->covered_cwd != NULL) {
  			struct stat statl;
  
@@ -1023,10 +1023,10 @@ index 3d16457..51db978 100644
  				status = 0;
  		}
 diff --git a/src/syscall/pipe_shadow.c b/src/syscall/pipe_shadow.c
-index 3f9f716..b930184 100644
+index d30b652..3146b4f 100644
 --- a/src/syscall/pipe_shadow.c
 +++ b/src/syscall/pipe_shadow.c
-@@ -61,6 +61,7 @@
+@@ -69,6 +69,7 @@
   */
  
  #include <stdio.h>    /* snprintf */
@@ -1034,7 +1034,7 @@ index 3f9f716..b930184 100644
  #include <string.h>   /* strncmp */
  #include <strings.h>  /* bzero */
  #include <fcntl.h>    /* open, fcntl, O_RDONLY, O_CLOEXEC, F_GETPIPE_SZ */
-@@ -237,7 +238,7 @@ void shadow_pipes_reap(void)
+@@ -299,7 +300,7 @@ void shadow_pipes_reap(void)
  		pfd.events = 0; /* interested in POLLHUP only */
  		pfd.revents = 0;
  
@@ -1044,7 +1044,7 @@ index 3f9f716..b930184 100644
  			continue;
  		}
 diff --git a/src/syscall/socket.c b/src/syscall/socket.c
-index 6eaf52c..5cb8bce 100644
+index c21f4c0..c2b9771 100644
 --- a/src/syscall/socket.c
 +++ b/src/syscall/socket.c
 @@ -20,6 +20,7 @@
@@ -1055,7 +1055,7 @@ index 6eaf52c..5cb8bce 100644
  #include <stddef.h>      /* offsetof(3), */
  #include <strings.h>     /* bzero(3), */
  #include <string.h>      /* strncpy(3), strlen(3), */
-@@ -197,7 +198,7 @@ static bool is_socket_alias_intact(const SocketAlias *alias)
+@@ -201,7 +202,7 @@ static bool is_socket_alias_intact(const SocketAlias *alias)
   */
  static int remove_socket_alias(SocketAlias *alias)
  {
@@ -1064,7 +1064,7 @@ index 6eaf52c..5cb8bce 100644
  		note(NULL, WARNING, SYSTEM, "can't remove '%s'", alias->path);
  
  	return 0;
-@@ -251,7 +252,7 @@ static SocketAlias *get_socket_alias(const char *target)
+@@ -255,7 +256,7 @@ static SocketAlias *get_socket_alias(const char *target)
  			break;
  		}
  
@@ -1073,7 +1073,7 @@ index 6eaf52c..5cb8bce 100644
  		if (status == 0 || errno != EEXIST)
  			break;
  	}
-@@ -412,11 +413,11 @@ static int remove_shorter_host_path(char *path)
+@@ -416,11 +417,11 @@ static int remove_shorter_host_path(char *path)
  	struct stat statl;
  	int status;
  
@@ -1087,7 +1087,7 @@ index 6eaf52c..5cb8bce 100644
  	if (status < 0)
  		note(NULL, WARNING, SYSTEM, "can't remove '%s'", path);
  
-@@ -434,9 +435,9 @@ static int discard_pending_bind(PendingBind *pending)
+@@ -438,9 +439,9 @@ static int discard_pending_bind(PendingBind *pending)
  	struct stat statl;
  
  	if (   pending->temporary != NULL
@@ -1099,7 +1099,7 @@ index 6eaf52c..5cb8bce 100644
  
  	TALLOC_FREE(pending->shorter);
  
-@@ -481,7 +482,7 @@ static int prepare_long_bind(Tracee *tracee, char path[PATH_MAX])
+@@ -485,7 +486,7 @@ static int prepare_long_bind(Tracee *tracee, char path[PATH_MAX])
  	while (length > 1 && temporary[length - 1] == '/')
  		temporary[--length] = '\0';
  
@@ -1108,7 +1108,7 @@ index 6eaf52c..5cb8bce 100644
  		return -EADDRINUSE;
  
  	if (length != strlen(path))
-@@ -600,10 +601,10 @@ static int rename_noreplace(const char *old, const char *new)
+@@ -604,10 +605,10 @@ static int rename_noreplace(const char *old, const char *new)
  
  	/* Only PRoot knows the temporary name, but something could be
  	 * made at @new in between.  */
@@ -1121,7 +1121,7 @@ index 6eaf52c..5cb8bce 100644
  		return -errno;
  
  	return 0;
-@@ -775,7 +776,7 @@ int translate_send_address(Tracee *tracee, word_t *address, int size)
+@@ -779,7 +780,7 @@ int translate_send_address(Tracee *tracee, word_t *address, int size)
  	 * something exists there.  */
  	if (status == 0 && user_path[0] == '/') {
  		saved_errno = errno;
@@ -1131,7 +1131,7 @@ index 6eaf52c..5cb8bce 100644
  		errno = saved_errno;
  	}
 diff --git a/src/tracee/event.c b/src/tracee/event.c
-index bdd23a9..fc1ea9f 100644
+index 65054e3..9e31b91 100644
 --- a/src/tracee/event.c
 +++ b/src/tracee/event.c
 @@ -21,6 +21,7 @@
@@ -1142,7 +1142,7 @@ index bdd23a9..fc1ea9f 100644
  #include <sys/types.h>  /* pid_t, */
  #include <sys/ptrace.h> /* ptrace(1), PTRACE_*, */
  #include <sys/types.h>  /* waitpid(2), */
-@@ -101,7 +102,7 @@ int launch_process(Tracee *tracee, char *const argv[])
+@@ -115,7 +116,7 @@ int launch_process(Tracee *tracee, char *const argv[])
  	/* The child installs the seccomp filter, see below.  */
  	remember_filtered_sysnums(tracee);
  
@@ -1151,7 +1151,7 @@ index bdd23a9..fc1ea9f 100644
  	switch(pid) {
  	case -1:
  		note(tracee, ERROR, SYSTEM, "fork()");
-@@ -135,9 +136,19 @@ int launch_process(Tracee *tracee, char *const argv[])
+@@ -149,9 +150,19 @@ int launch_process(Tracee *tracee, char *const argv[])
  		 * does the same thing. */
  		kill(getpid(), SIGSTOP);
  
@@ -1175,7 +1175,7 @@ index bdd23a9..fc1ea9f 100644
  
  		/* Now process is ptraced, so the current rootfs is already the
 diff --git a/src/tracee/seccomp.c b/src/tracee/seccomp.c
-index ab9d4a1..71bfa07 100644
+index 1fc2382..2722b42 100644
 --- a/src/tracee/seccomp.c
 +++ b/src/tracee/seccomp.c
 @@ -1,4 +1,5 @@
@@ -1184,7 +1184,7 @@ index ab9d4a1..71bfa07 100644
  #include <signal.h>    /* SIGSYS, */
  #include <unistd.h>    /* getpgid, */
  #include <utime.h>     /* utimbuf, */
-@@ -612,7 +613,7 @@ static int handle_seccomp_event_common(Tracee *tracee)
+@@ -637,7 +638,7 @@ static int handle_seccomp_event_common(Tracee *tracee)
  
  	case PR_time:
  	{
@@ -1194,17 +1194,18 @@ index ab9d4a1..71bfa07 100644
  		errno = 0;
  		if (addr != 0) {
 diff --git a/src/tracee/statx.c b/src/tracee/statx.c
-index 3ddc6bb..80ab357 100644
+index cbc154e..dabf204 100644
 --- a/src/tracee/statx.c
 +++ b/src/tracee/statx.c
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,6 @@
  #include <errno.h>          /* E*, */
+ #include <signal.h>         /* SIGSYS, */
 +#include "android_compat.h"
  #include <sys/sysmacros.h>  /* major, minor, */
  
  #include "tracee/statx.h"
-@@ -85,7 +86,7 @@ int handle_statx_syscall(Tracee *tracee, bool from_sigsys) {
- 			snprintf(link, sizeof(link), "/proc/%d/fd/%d", tracee->pid, (int) dirfd);
+@@ -119,7 +120,7 @@ int handle_statx_syscall(Tracee *tracee, bool from_sigsys) {
+ 			snprintf(link, sizeof(link), "/proc/%d/fd/%d", tracee->pid, state.fd);
  			status = stat(link, &stat_buf);
  		} else if (do_lstat) {
 -			status = lstat(state.host_path, &stat_buf);

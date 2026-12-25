@@ -7,13 +7,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "proot-termux";
-  version = "5.1.107.105-unstable-2026-12-10";
+  version = "5.1.107.105-unstable-2026-12-24";
 
   src = fetchFromGitHub {
     repo = "proot";
     owner = "termux";
-    rev = "313522956f1b189a231ae26e06b345c323eb8f44";
-    hash = "sha256-1ZSS/GP1Ayg3H7qe40OMQzx/cclTF0OFS12gQOVCHF8=";
+    rev = "03b831a8bbe91e2ee9501d4cdd1f3ef32b99f12a";
+    hash = "sha256-DD2Ln4zW3XaPzHSypDpgcj3Xm0gDdW3NUprzNPL0Te4=";
   };
 
   patches = [
@@ -57,9 +57,9 @@ stdenv.mkDerivation (finalAttrs: {
     # readlink() of a top-level /proc entry ("/proc/self", "/proc/device-tree")
     # hit a wrong-comparison assert; ARM firmware makes the latter common.
     ./fix-readlink-proc-toplevel-entries.patch
-    # A ptracer waiting on a ptracee that is already a proot zombie got no
-    # emulated event and blocked forever.
-    ./fix-ptrace-wait-zombie-ptracee.patch
+    # The zombie-wait fix is upstream now: the 2026-12-22 rewrite added
+    # is_emulated_ptracee(), which also looks up PTRACER.zombies, so the
+    # old local patch (which exposed get_ptracee() to wait.c) is obsolete.
     # canonicalize() skipped binding substitution and HOST_PATH extensions
     # for the initial "/" component of every user path.
     ./fix-canon-root-binding-substitution.patch
@@ -79,11 +79,9 @@ stdenv.mkDerivation (finalAttrs: {
     # A restarted wait must not poke SYSARG_RESULT: on ARM it shares a
     # register with SYSARG_1 and would corrupt the wait pid argument.
     ./fix-wait-exit-no-clobber-args.patch
-    # A ptracee event must not re-enter the chained syscall list:
-    # restart_original_syscall() no longer creates the entry that
-    # chain_next_syscall() asserts on, so the ptracer would resume at a
-    # stale instruction pointer.
-    ./fix-wait-event-no-chained-syscall.patch
+    # The chained-syscall fixup in handle_ptracee_event() is upstream now:
+    # the 2026-12-22 rewrite (9feea11) removed the chain_next_syscall()
+    # call entirely, so the old local patch is obsolete.
     # PTRACE_O_TRACESECCOMP is rejected under ptrace emulation; proot
     # never forwards seccomp traps, so fail loudly instead of hanging.
     ./fix-ptrace-traceseccomp-einval.patch

@@ -23,7 +23,7 @@ let
       ];
     };
 
-    vendorHash = "sha256-N/F8DOsxvX/ZXCKOK/8ugn2/+wdSWbHdYC22Tn8oRg4=";
+    vendorHash = "sha256-1I3KtCzKjctpRjdhVcfCJHrWF8azCYX+1J9YUwsIPJ0=";
 
     subPackages = [ "cmd/${finalAttrs.meta.mainProgram}" ];
 
