@@ -5,21 +5,6 @@
 }:
 
 {
-  system.build.proot.package =
-    if
-      builtins.exec [
-        "id"
-        "-u"
-      ] != 2147400000
-    then
-      pkgs.proot-termux
-    else if pkgs.stdenv.hostPlatform.isAarch64 then
-      pkgs.arm64emu
-    else if pkgs.stdenv.hostPlatform.isx86_64 then
-      pkgs.tawcroot
-    else
-      pkgs.proot-termux; # only for testing
-
   environment = {
     systemPackages = with pkgs; [ helix ];
     sessionVariables.EDITOR = "hx";

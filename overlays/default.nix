@@ -8,12 +8,7 @@ let
     inherit inputs;
     pkgs = prev.extend (
       _: _: {
-        inherit (final)
-          proot-termux
-          tawcroot
-          arm64emu
-          janux
-          ;
+        inherit (final) janux;
       }
     );
 
@@ -29,14 +24,6 @@ in
     inherit (modules) config;
   };
   switch-to-configuration = prev.callPackage ./switch-to-configuration { };
-  proot-termux = prev.pkgsStatic.pkgsLLVM.callPackage ./proot-termux {
-    talloc = prev.pkgsStatic.pkgsLLVM.callPackage ./talloc.nix { };
-    stdenv = prev.pkgsStatic.pkgsLLVM.stdenvAdapters.makeStaticBinaries prev.pkgsStatic.pkgsLLVM.stdenv;
-  };
-  arm64emu = prev.pkgsStatic.pkgsLLVM.callPackage ./arm64emu {
-    stdenv = prev.pkgsStatic.pkgsLLVM.stdenvAdapters.makeStaticBinaries prev.pkgsStatic.pkgsLLVM.stdenv;
-  };
-  tawcroot = prev.pkgsLLVM.callPackage ./tawcroot { };
   janux = prev.callPackage ./janux { };
   smfh = prev.smfh.overrideAttrs (oldAttrs: {
     postPatch = (oldAttrs.postPatch or "") + ''

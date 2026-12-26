@@ -21,11 +21,7 @@
     proot = {
       package = lib.mkOption {
         type = lib.types.package;
-        default =
-          if pkgs.stdenv.targetPlatform.isAarch64 || pkgs.stdenv.targetPlatform.isx86_64 then
-            pkgs.janux
-          else
-            pkgs.proot-termux;
+        default = pkgs.janux;
       };
       bind = lib.mkOption {
         type = lib.types.listOf lib.types.attrs;
@@ -161,9 +157,6 @@
                 0.00 0.00
               ''}:/proc/uptime"
             ]
-            # janux puts its SysV/IPC state under the host side of an exact
-            # /run/user/0 bind; without it, it probes the host /dev/shm and
-            # /tmp, neither of which exists on Android.
             ++ lib.optionals (config.system.build.proot.package.meta.mainProgram == "janux") [
               "${config.system.build.installationDir}/dev/shm:/dev/shm"
               "/dev/pts:/dev/pts"
@@ -171,7 +164,9 @@
             ]
           );
       extraArgs =
-        if config.system.build.proot.package.meta.mainProgram == "arm64emu" then
+        if config.system.build.proot.package.meta.mainProgram == "janux" then
+          [ "--no-fake-root" ]
+        else if config.system.build.proot.package.meta.mainProgram == "arm64emu" then
           [
             "--share-abstract-sockets"
             "--shared-proc"
@@ -181,21 +176,17 @@
           ]
         else if config.system.build.proot.package.meta.mainProgram == "tawcroot" then
           [
-            # -s: tawcroot setsids itself, as upstream's production
-            # argv does; one session per invocation.
             "-s"
             "-r"
             config.system.build.installationDir
           ]
-        else if config.system.build.proot.package.meta.mainProgram == "janux" then
-          [ "--no-fake-root" ]
-        else
+        else if config.system.build.proot.package.meta.mainProgram == "proot" then
           [
             "--link2symlink"
             "--sysvipc"
             "--ashmem-memfd"
             "--kernel-release=5.4.254"
-          ];
+          ] else [];
     };
   };
 }
