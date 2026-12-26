@@ -138,8 +138,6 @@ func main() {
 				args = append(args, "chroot", "--native")
 			}
 			for _, b := range cfg.Proot.Bind {
-				// Installations bootstrapped before these directories were
-				// created would otherwise silently lose the binds.
 				if engine == "janux" &&
 					(b.GuestLocation == "/dev/shm" || b.GuestLocation == "/run/user/0") {
 					if _, err := os.Stat(b.HostPath); os.IsNotExist(err) {
@@ -151,12 +149,6 @@ func main() {
 				}
 			}
 			args = append(args, cfg.Proot.ExtraArgs...)
-			if engine == "janux" {
-				args = append(args, "--user", cfg.User.Name)
-				if err := os.Chdir(cfg.User.Home); err != nil {
-					sugar.Warnf("chdir %s failed: %v", cfg.User.Home, err)
-				}
-			}
 			if engine == "arm64emu" || engine == "janux" {
 				args = append(args, "/")
 			}

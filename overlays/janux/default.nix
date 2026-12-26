@@ -6,21 +6,21 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "janux";
-  version = "0.5.8";
+  version = "0.5.9";
 
   __structuredAttrs = true;
   strictDeps = true;
 
   src = fetchFromGitHub {
-    owner = "qrzbing";
+    owner = "Era-Nova";
     repo = "oronix";
-    tag = "v${finalAttrs.}version";
-    hash = "sha256-AnoNtk/hf/2qnhwuj/NPxy3hUlaPmEAl6tIIbsQgw6Y=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-c+BfzbVaLZGynS5T7iM7iU6g2uqvoWb0Pbi6Yip7WcI=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/janux";
 
-  patches = [./rootfs-opath.patch];
+  patches = [ ./rootfs-opath.patch ];
 
   postPatch = ''
     substituteInPlace Makefile --replace-fail "readelf " "${stdenv.cc.targetPrefix}readelf "

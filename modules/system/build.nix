@@ -186,7 +186,9 @@
             "--sysvipc"
             "--ashmem-memfd"
             "--kernel-release=5.4.254"
-          ] else [];
+          ]
+        else
+          [ ];
     };
   };
 }
