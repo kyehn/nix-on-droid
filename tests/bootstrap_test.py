@@ -18,7 +18,7 @@ def screenshot(d, suffix: str = "") -> None:
     print(f"screenshotted: {fname_base}.{{png,xml}}")
 
 
-def wait_for(d, on_screen_text: str, timeout: int = 50, critical: bool = True) -> None:
+def wait_for(d, on_screen_text: str, timeout: int = 35, critical: bool = True) -> None:
     start = time.monotonic()
     last_displayed_time: int | None = None
     while (elapsed := time.monotonic() - start) < timeout:
@@ -59,7 +59,7 @@ def run(d):
     d.ui(text="OK").click()
     screenshot(d, "ok-clicked")
 
-    wait_for(d, "bash-", timeout=120)
+    wait_for(d, "bash-", timeout=90)
     screenshot(d, "bootstrap-bash")
 
     run_cmd(
@@ -73,31 +73,31 @@ def run(d):
         d,
         "nix --extra-experimental-features nix-command --extra-experimental-features flakes run nixpkgs#nixos-rebuild -- switch --flake ~/.config/nix-on-droid/template#default --impure --accept-flake-config --show-trace --use-substitutes",
     )
-    wait_for(d, "The new configuration is", timeout=600)
+    wait_for(d, "The new configuration is", timeout=420)
     screenshot(d, "new-configuration")
 
-    time.sleep(15)
+    time.sleep(3)
 
     wait_for(d, "bash-")
     screenshot(d, "new-configuration-complete")
 
     nod.stop()
-    time.sleep(7)
+    time.sleep(2)
     nod.launch()
-    time.sleep(7)
+    time.sleep(2)
 
     wait_for(d, "bash-")
     screenshot(d, "new-configuration-bash")
 
     run_cmd(d, "nix shell nixpkgs#fastfetch-unwrapped --command fastfetch")
-    wait_for(d, "Terminal", timeout=120)
+    wait_for(d, "Terminal", timeout=70)
     screenshot(d, "fastfetch")
 
     run_cmd(
         d,
         "nix build --print-out-paths --impure nixpkgs#hello-go --rebuild && ./result/bin/hello-go",
     )
-    wait_for(d, "Hello, world!", timeout=300)
+    wait_for(d, "Hello, world!", timeout=90)
     screenshot(d, "hello")
 
     print("test success")

@@ -134,6 +134,9 @@ func main() {
 			if err := os.Setenv("HOME", cfg.User.Home); err != nil {
 				return err
 			}
+			if err := os.Chdir(cfg.User.Home); err != nil {
+				sugar.Fatalf("chdir %s failed: %v", cfg.User.Home, err)
+			}
 			if err := os.Setenv("USER", cfg.User.Name); err != nil {
 				return err
 			}
@@ -220,10 +223,6 @@ func setUser(dryRun bool) error {
 		sugar.Infof("dry-run: chown %s to %d:%d", cfg.User.Home, currentUID, currentGID)
 	} else {
 		if err := os.Chown(cfg.User.Home, currentUID, currentGID); err != nil {
-			// The chown only corrects the owner; where it is already
-			// right, an engine or SELinux refusing the call (janux
-			// --no-fake-root forwards it to the host) must not keep
-			// the shell from starting.
 			info, statErr := os.Stat(cfg.User.Home)
 			stat, ok := info.Sys().(*syscall.Stat_t)
 			if statErr != nil || !ok || int(stat.Uid) != currentUID || int(stat.Gid) != currentGID {
