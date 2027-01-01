@@ -165,7 +165,7 @@
           );
       extraArgs =
         if config.system.build.proot.package.meta.mainProgram == "janux" then
-          [ "--no-fake-root" ]
+          [ ]
         else if config.system.build.proot.package.meta.mainProgram == "arm64emu" then
           [
             "--share-abstract-sockets"

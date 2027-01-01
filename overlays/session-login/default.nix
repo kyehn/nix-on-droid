@@ -17,7 +17,7 @@ buildGoModule (finalAttrs: {
     ];
   };
 
-  vendorHash = "sha256-EFMMOfJq94J2auSyTM97pztLmj7S7/Bi7afOkzrA5PE=";
+  vendorHash = "sha256-excvZPBR0V5+hLbNoSpXJmnPdYtMJ6ImjAmlMdiGRb8=";
 
   subPackages = [ "cmd/${finalAttrs.meta.mainProgram}" ];
 

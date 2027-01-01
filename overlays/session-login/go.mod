@@ -6,7 +6,7 @@ require (
 	github.com/gofrs/flock v0.13.2
 	github.com/gookit/config/v2 v2.2.11
 	github.com/rotisserie/eris v0.5.4
-	github.com/shirou/gopsutil/v4 v4.26.11
+	github.com/shirou/gopsutil/v4 v4.26.12
 	github.com/urfave/cli/v3 v3.17.1
 	go.uber.org/zap v1.28.0
 )
